@@ -4,6 +4,7 @@ A mod to accelerate my mod developing.
 
 ## Features
 
+- [Command registration API](docs/commands.md): Brigadier command declarations with aliases and permissions
 - [Item/block registration API](docs/registry.md): [KubeJS](https://kubejs.com)-style fluent declarations with generated models, translations, tags and loot
 - [Item tooltip API](docs/tooltips.md) for adding text by item ID, with keyboard controls and item component values
 - [Recipe API](docs/recipes.md): fluent crafting, cooking, stonecutting and smithing declarations with generated unlock advancements

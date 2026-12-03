@@ -27,6 +27,7 @@ public final class ContentRegistryVerification {
 
     public ContentRegistryVerification(IEventBus bus) {
         PowerBankVerification.register(bus);
+        CommandVerification.register(bus);
         WrenchVerification.register(bus);
         declarationsStayDeferred();
         conflictsDoNotPartiallyRegister();
