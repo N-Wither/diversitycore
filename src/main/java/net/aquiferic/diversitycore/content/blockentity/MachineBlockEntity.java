@@ -2,7 +2,9 @@ package net.aquiferic.diversitycore.content.blockentity;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.aquiferic.diversitycore.api.energy.EnergyBarData;
 import net.aquiferic.diversitycore.api.energy.EnergyBarProvider;
 import net.aquiferic.diversitycore.api.machine.MachineContext;
@@ -10,6 +12,8 @@ import net.aquiferic.diversitycore.api.machine.MachineDefinition;
 import net.aquiferic.diversitycore.api.machine.MachineEntry;
 import net.aquiferic.diversitycore.api.machine.MachineLogic;
 import net.aquiferic.diversitycore.api.machine.MachineStats;
+import net.aquiferic.diversitycore.api.machine.MachineStatus;
+import net.aquiferic.diversitycore.api.machine.RedstoneMode;
 import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.menu.MachineMenu;
 import net.minecraft.core.BlockPos;
@@ -36,6 +40,10 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
@@ -43,7 +51,9 @@ import org.jspecify.annotations.Nullable;
 
 public final class MachineBlockEntity extends BaseContainerBlockEntity implements MachineContext, EnergyBarProvider {
     private static final Codec<java.util.Map<String, ItemStack>> SLOT_CODEC = Codec.unboundedMap(Codec.STRING, ItemStack.CODEC);
+    private static final Codec<Map<String, FluidStack>> TANK_CODEC = Codec.unboundedMap(Codec.STRING, FluidStack.CODEC);
     private final MachineDefinition definition;
+    private final Map<String, FluidStacksResourceHandler> tanks = new LinkedHashMap<>();
     private final MachineLogic logic;
     private NonNullList<ItemStack> items;
     private final MachineEnergy energy = new MachineEnergy();
@@ -53,6 +63,8 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
     private MachineStats effectiveStats;
     private long statsTick = Long.MIN_VALUE;
     private boolean resolvingStats;
+    private boolean manuallyEnabled = true;
+    private RedstoneMode redstoneMode = RedstoneMode.LOW_SIGNAL;
     private final SnapshotJournal<List<ItemStack>> inventoryJournal = new SnapshotJournal<>() {
         @Override
         protected List<ItemStack> createSnapshot() { return items.stream().map(ItemStack::copy).toList(); }
@@ -71,10 +83,41 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
         definition = entry.definition();
         logic = definition.logic().get();
         items = NonNullList.withSize(definition.slots().size(), ItemStack.EMPTY);
+        for (var tank : definition.tanks()) {
+            tanks.put(tank.name(), new FluidStacksResourceHandler(1, tank.capacity()) {
+                @Override
+                protected void onContentsChanged(int index, FluidStack previousContents) {
+                    setChanged();
+                }
+            });
+        }
         effectiveStats = definition.baseStats();
     }
 
     public MachineDefinition definition() { return definition; }
+    public boolean manuallyEnabled() { return manuallyEnabled; }
+
+    public void setManuallyEnabled(boolean enabled) {
+        if (level instanceof ServerLevel && manuallyEnabled != enabled) {
+            manuallyEnabled = enabled;
+            setChanged();
+        }
+    }
+
+    public RedstoneMode redstoneMode() { return redstoneMode; }
+
+    public void setRedstoneMode(RedstoneMode mode) {
+        if (definition.redstoneControl() && level instanceof ServerLevel && redstoneMode != mode) {
+            redstoneMode = mode;
+            setChanged();
+        }
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return manuallyEnabled && (!definition.redstoneControl() || redstoneMode.allowsOperation(
+            level instanceof ServerLevel server ? server.getBestNeighborSignal(worldPosition) : 0));
+    }
     public int progress() { return Math.clamp(logic.progress(), 0, 1000); }
     public int remainingBurnTicks() { return logic.remainingBurnTicks(); }
     @Override public int getContainerSize() { return definition.slots().size(); }
@@ -102,7 +145,16 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
         for (int i = 0; i < items.size(); i++) {
             items.set(i, savedSlots.getOrDefault(definition.slots().get(i).name(), ItemStack.EMPTY));
         }
+        if (!tanks.isEmpty()) {
+            var savedTanks = input.read("machine_tanks", TANK_CODEC).orElseGet(Map::of);
+            tanks.forEach((name, tank) -> {
+                var stack = savedTanks.getOrDefault(name, FluidStack.EMPTY);
+                tank.set(0, FluidResource.of(stack), stack.getAmount());
+            });
+        }
         energy.amount = Math.max(0, input.getLongOr("energy", 0));
+        manuallyEnabled = input.getBooleanOr("manually_enabled", true);
+        redstoneMode = input.read("redstone_mode", RedstoneMode.CODEC).orElse(RedstoneMode.LOW_SIGNAL);
         input.child("machine_logic").ifPresent(logic::load);
         statsTick = Long.MIN_VALUE;
     }
@@ -115,7 +167,17 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
             if (!items.get(i).isEmpty()) saved.put(definition.slots().get(i).name(), items.get(i));
         }
         output.store("machine_slots", SLOT_CODEC, saved);
+        if (!tanks.isEmpty()) {
+            var savedTanks = new LinkedHashMap<String, FluidStack>();
+            tanks.forEach((name, tank) -> {
+                var stack = FluidUtil.getStack(tank, 0);
+                if (!stack.isEmpty()) savedTanks.put(name, stack);
+            });
+            output.store("machine_tanks", TANK_CODEC, savedTanks);
+        }
         output.putLong("energy", energy.amount);
+        if (!manuallyEnabled) output.putBoolean("manually_enabled", false);
+        if (definition.redstoneControl()) output.store("redstone_mode", RedstoneMode.CODEC, redstoneMode);
         logic.save(output.child("machine_logic"));
     }
 
@@ -140,6 +202,13 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
     @Override public BlockPos position() { return worldPosition; }
     @Override public BlockState state() { return getBlockState(); }
     @Override public ItemStack item(String slot) { return items.get(definition.slotIndex(slot)).copy(); }
+    @Override
+    public ResourceHandler<FluidResource> tank(String name) {
+        var tank = tanks.get(name);
+        if (tank == null) return MachineContext.super.tank(name);
+        return tank;
+    }
+
     @Override public long storedEnergy() { return energy.amount; }
     @Override public LootContext lootContext(ItemStack queriedStack) { return getLootContext(serverLevel(), queriedStack); }
     @Override public void markChanged() { setChanged(); }
@@ -212,9 +281,10 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
         if (!(level instanceof ServerLevel server) || machine.isRemoved()) return;
-        machine.logic.tick(machine);
+        boolean enabled = machine.isEnabled();
+        if (enabled) machine.logic.tick(machine);
         if (machine.isRemoved()) return;
-        var status = machine.logic.status();
+        var status = enabled ? machine.logic.status() : MachineStatus.PAUSED;
         if (machine.getBlockState().getValue(MachineBlock.STATUS) != status) {
             server.setBlock(pos, machine.getBlockState().setValue(MachineBlock.STATUS, status), Block.UPDATE_CLIENTS);
         }

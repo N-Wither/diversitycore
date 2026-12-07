@@ -1,5 +1,6 @@
 package net.aquiferic.diversitycore.api.registry;
 
+import com.google.common.base.Suppliers;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -10,8 +11,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.aquiferic.diversitycore.api.loot.FruitTreeHarvestLootFactory;
 import net.aquiferic.diversitycore.api.machine.MachineDefinition;
 import net.aquiferic.diversitycore.api.machine.MachineEntry;
+import net.aquiferic.diversitycore.client.FluidModels;
 import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import net.aquiferic.diversitycore.content.block.BerryBushBlock;
@@ -29,17 +33,26 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -52,10 +65,15 @@ public final class ContentRegistry {
     private final DeferredRegister.Items itemRegister;
     private final DeferredRegister.Blocks blockRegister;
     private final DeferredRegister<BlockEntityType<?>> machineTypes;
+    private final DeferredRegister<Fluid> fluidRegister;
+    private final DeferredRegister<FluidType> fluidTypeRegister;
     private final Items items = new Items();
     private final Blocks blocks = new Blocks();
     private final Crops crops = new Crops();
     private final Machines machines = new Machines();
+    private final Fluids fluids = new Fluids();
+    private final Set<String> fluidNames = new HashSet<>();
+    private final List<FluidDefinition> fluidDefinitions = new ArrayList<>();
     private final Map<Identifier, MachineEntry> machineEntries = new LinkedHashMap<>();
     private final Set<Identifier> customBlockModels = new HashSet<>();
     private final ContentTags tags = new ContentTags(this);
@@ -76,6 +94,8 @@ public final class ContentRegistry {
         itemRegister = DeferredRegister.createItems(namespace);
         blockRegister = DeferredRegister.createBlocks(namespace);
         machineTypes = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, namespace);
+        fluidRegister = DeferredRegister.create(Registries.FLUID, namespace);
+        fluidTypeRegister = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, namespace);
     }
 
     public Items items() {
@@ -88,6 +108,8 @@ public final class ContentRegistry {
 
     public Crops crops() { return crops; }
     public Machines machines() { return machines; }
+    public Fluids fluids() { return fluids; }
+    public List<FluidDefinition> fluidDefinitions() { return List.copyOf(fluidDefinitions); }
     public boolean hasCustomBlockModel(Identifier blockId) { return customBlockModels.contains(blockId); }
 
     public ContentTags tags() { return tags; }
@@ -123,6 +145,11 @@ public final class ContentRegistry {
         bound = true;
         blockRegister.register(bus);
         itemRegister.register(bus);
+        if (!fluidDefinitions.isEmpty()) {
+            fluidRegister.register(bus);
+            fluidTypeRegister.register(bus);
+            if (FMLEnvironment.getDist().isClient()) FluidModels.register(bus, this);
+        }
         if (!machineEntries.isEmpty()) {
             machineTypes.register(bus);
             bus.addListener(this::registerMachineCapabilities);
@@ -142,12 +169,14 @@ public final class ContentRegistry {
     }
 
     MachineEntry addMachine(MachineBuilder builder, MachineDefinition definition,
-            Consumer<BlockBehaviour.Properties> properties, boolean customModel, boolean wrenchSupport) {
+            Consumer<BlockBehaviour.Properties> properties,
+            java.util.function.BiFunction<BlockBehaviour.Properties, Supplier<MachineEntry>, MachineBlock> blockFactory,
+            boolean customModel, boolean wrenchSupport) {
         ensureOpen();
         String path = definition.id().getPath();
         checkAvailable(blockNames, path, "machine block");
         checkAvailable(itemNames, path, "machine item");
-        var block = blockRegister.registerBlock(path, p -> new MachineBlock(p, () -> machineEntries.get(definition.id())), () -> {
+        var block = blockRegister.registerBlock(path, p -> blockFactory.apply(p, () -> machineEntries.get(definition.id())), () -> {
                 var settings = BlockBehaviour.Properties.of().strength(3.5F, 6).requiresCorrectToolForDrops();
                 properties.accept(settings);
                 return settings;
@@ -213,6 +242,57 @@ public final class ContentRegistry {
         return holder;
     }
 
+    FluidEntry addFluid(FluidBuilder builder) {
+        ensureOpen();
+        String path = builder.id.getPath();
+        String flowingPath = "flowing_" + path;
+        String bucketPath = path + "_bucket";
+        checkAvailable(fluidNames, path, "fluid");
+        checkAvailable(fluidNames, flowingPath, "flowing fluid");
+        if (builder.hasBlock) checkAvailable(blockNames, path, "fluid block");
+        if (builder.hasBucket) checkAvailable(itemNames, bucketPath, "fluid bucket");
+
+        // Liquid block state caches read light emission before NeoForge registers fluid types.
+        var fluidType = Suppliers.memoize(builder::createType);
+        var type = fluidTypeRegister.register(path, fluidType);
+        var properties = new BaseFlowingFluid.Properties(type,
+                DeferredHolder.create(Registries.FLUID, builder.id),
+                DeferredHolder.create(Registries.FLUID, id(flowingPath)))
+                .tickRate(builder.tickRate)
+                .slopeFindDistance(builder.slopeFindDistance)
+                .levelDecreasePerBlock(builder.levelDecreasePerBlock);
+        var source = fluidRegister.register(path, () -> new BaseFlowingFluid.Source(properties));
+        var flowing = fluidRegister.register(flowingPath, () -> new BaseFlowingFluid.Flowing(properties));
+        fluidNames.add(path);
+        fluidNames.add(flowingPath);
+
+        Optional<DeferredBlock<LiquidBlock>> block = Optional.empty();
+        if (builder.hasBlock) {
+            var holder = blockRegister.registerBlock(path, p -> new LiquidBlock(source.get(), p),
+                    () -> BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.WATER)
+                            .lightLevel(state -> fluidType.get().getLightLevel()));
+            properties.block(holder);
+            block = Optional.of(holder);
+            blockNames.add(path);
+        }
+
+        Optional<DeferredItem<BucketItem>> bucket = Optional.empty();
+        if (builder.hasBucket) {
+            var holder = itemRegister.registerItem(bucketPath, p -> new BucketItem(source.get(), p),
+                    () -> new Item.Properties().stacksTo(1)
+                            .craftRemainder(net.minecraft.world.item.Items.BUCKET));
+            properties.bucket(holder);
+            bucket = Optional.of(holder);
+            itemNames.add(bucketPath);
+        }
+
+        var entry = new FluidEntry(type, source, flowing, block, bucket);
+        fluidDefinitions.add(new FluidDefinition(entry, builder.texture, builder.flowingTexture,
+                builder.tint, Optional.ofNullable(builder.bucketTexture), Map.copyOf(builder.names),
+                builder.hasBucket ? Map.copyOf(builder.bucketNames) : Map.of()));
+        return entry;
+    }
+
     CropEntry addCrop(CropBuilder builder) {
         ensureOpen();
         var settings = builder.settings();
@@ -270,7 +350,8 @@ public final class ContentRegistry {
                 () -> BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH));
         blockNames.add(path);
         builder.entry = new BerryBushEntry(block, addItem(builder.berryBuilder));
-        berryBushDefinitions.add(new BerryBushDefinition(builder.entry, builder.texture, Map.copyOf(builder.names)));
+        berryBushDefinitions.add(new BerryBushDefinition(builder.entry, builder.texture, Map.copyOf(builder.names),
+                Optional.ofNullable(builder.produce)));
         return builder.entry;
     }
 
@@ -348,18 +429,25 @@ public final class ContentRegistry {
         var trunk = builder.trunk;
         var baseLeaves = builder.leaves;
         var fruit = builder.existingFruit != null ? builder.existingFruit : addItem(builder.fruit);
+        ResourceKey<LootTable> harvest = builder.harvestLoot == null ? null
+                : ResourceKey.create(Registries.LOOT_TABLE, builder.fruit.id.withPrefix("harvest/"));
         var sapling = blockRegister.registerBlock(saplingPath, p -> new FruitTreeSaplingBlock(p, feature),
                 () -> BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.OAK_SAPLING));
         var saplingItem = itemRegister.registerSimpleBlockItem(saplingPath, sapling);
-        var leaves = blockRegister.registerBlock(leavesId.getPath(), p -> new FruitLeavesBlock(p, baseLeaves, fruit),
-                () -> BlockBehaviour.Properties.ofFullCopy(baseLeaves).overrideLootTable(baseLeaves.getLootTable()));
+        var leaves = blockRegister.registerBlock(leavesId.getPath(),
+                p -> new FruitLeavesBlock(p, baseLeaves.get(), fruit, harvest),
+                () -> {
+                    var base = baseLeaves.get();
+                    return BlockBehaviour.Properties.ofFullCopy(base).overrideLootTable(base.getLootTable());
+                });
         blockNames.add(saplingPath);
         blockNames.add(leavesId.getPath());
         itemNames.add(saplingPath);
 
         var entry = new FruitTreeEntry(fruit, sapling, saplingItem, leaves, feature);
         fruitTreeDefinitions.add(new FruitTreeDefinition(entry, trunk, baseLeaves, builder.shape, builder.texture,
-                builder.overlay, Map.copyOf(builder.names)));
+                builder.overlay, Map.copyOf(builder.names), Optional.ofNullable(builder.customShape), builder.placement,
+                Optional.ofNullable(builder.harvestLoot)));
         return entry;
     }
 
@@ -378,6 +466,24 @@ public final class ContentRegistry {
                 throw new IllegalStateException("Crop seed must be a BlockItem that plants " + entry.block().getId());
             }
             Objects.requireNonNull(entry.produce().get(), "Crop produce");
+        }
+    }
+
+    public final class Fluids {
+        private Fluids() {}
+
+        public FluidBuilder create(String path) {
+            return createThin(path);
+        }
+
+        public FluidBuilder createThin(String path) {
+            ensureOpen();
+            return new FluidBuilder(ContentRegistry.this, id(path), false);
+        }
+
+        public FluidBuilder createThick(String path) {
+            ensureOpen();
+            return new FluidBuilder(ContentRegistry.this, id(path), true);
         }
     }
 
@@ -459,11 +565,19 @@ public final class ContentRegistry {
         }
     }
 
+    public record FluidDefinition(FluidEntry entry, Identifier stillTexture, Identifier flowingTexture,
+            int tint, Optional<Identifier> bucketTexture, Map<String, String> names, Map<String, String> bucketNames) {
+    }
+
     public record ItemDefinition(DeferredItem<? extends Item> holder, Identifier texture,
             ItemModelType model, Map<String, String> names, Set<TagKey<Item>> tags) {
     }
 
-    public record BerryBushDefinition(BerryBushEntry entry, Identifier texture, Map<String, String> names) {
+    public record BerryBushDefinition(BerryBushEntry entry, Identifier texture, Map<String, String> names,
+            Optional<Supplier<? extends Item>> produce) {
+        public BerryBushDefinition(BerryBushEntry entry, Identifier texture, Map<String, String> names) {
+            this(entry, texture, names, Optional.empty());
+        }
     }
 
     public record VineDefinition(VineEntry entry, Identifier texture, Map<String, String> names) {
@@ -472,8 +586,12 @@ public final class ContentRegistry {
     public record HangingVineDefinition(HangingVineEntry entry, Identifier texture, Map<String, String> names) {
     }
 
-    public record FruitTreeDefinition(FruitTreeEntry entry, Block trunk, LeavesBlock leaves, ResourceKey<Feature> shape,
-            Identifier saplingTexture, Identifier overlay, Map<String, String> names) {
+    public record FruitTreeDefinition(FruitTreeEntry entry, Supplier<? extends Block> trunkReference,
+            Supplier<? extends LeavesBlock> leavesReference, ResourceKey<Feature> shape,
+            Identifier saplingTexture, Identifier overlay, Map<String, String> names, Optional<FruitTreeShape> customShape,
+            FruitPlacement placement, Optional<FruitTreeHarvestLootFactory> harvestLoot) {
+        public Block trunk() { return trunkReference.get(); }
+        public LeavesBlock leaves() { return leavesReference.get(); }
     }
 
     /** A null item indicates noItem; data generation produces an empty loot table for such blocks. */

@@ -19,6 +19,12 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +40,39 @@ final class FruitTreeVerification {
                 .register();
         tests.put("fruit_tree_sapling", test -> sapling(test, tree));
         tests.put("fruit_tree_leaf_cycle", test -> leafCycle(test, tree));
+        var customHarvest = content.crops().createFruitTree("orchard_custom_harvest")
+                .trunk(() -> Blocks.OAK_LOG).leaves(Blocks.OAK_LEAVES)
+                .fruit(() -> Items.MELON_SLICE)
+                .harvestLoot(context -> LootTable.lootTable()
+                        .withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+                                .add(LootItem.lootTableItem(context.fruit())
+                                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 4))))))
+                .register();
+        tests.put("fruit_tree_custom_harvest", test -> customHarvest(test, customHarvest));
+    }
+
+    private static void customHarvest(GameTestHelper test, FruitTreeEntry tree) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(3, 2, 3));
+        level.setBlockAndUpdate(pos.below(), Blocks.OAK_LOG.defaultBlockState());
+        var ripe = tree.fruitLeaves().get().defaultBlockState().setValue(FruitLeavesBlock.AGE, FruitLeavesBlock.RIPE_AGE)
+                .setValue(FruitLeavesBlock.DISTANCE, 1);
+        var player = test.makeMockServerPlayer(GameType.SURVIVAL);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        for (int attempt = 0; attempt < 12; attempt++) {
+            level.setBlockAndUpdate(pos, ripe);
+            test.assertTrue(ripe.useWithoutItem(level, player, hit).consumesAction(), "Custom harvest handles ripe leaves");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
+            int count = drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.MELON_SLICE))
+                    .mapToInt(ItemStack::getCount).sum();
+            test.assertTrue(count >= 2 && count <= 4, "Configured fruit count is between two and four");
+            test.assertTrue(drops.stream().allMatch(drop -> drop.getItem().is(Items.MELON_SLICE)), "Only configured fruit drops");
+            drops.forEach(ItemEntity::discard);
+            test.assertValueEqual(level.getBlockState(pos), ripe.setValue(FruitLeavesBlock.AGE, 0), "Custom harvest only resets age");
+        }
+        test.assertTrue(Block.getDrops(ripe, level, pos, null).stream().noneMatch(stack -> stack.is(Items.MELON_SLICE)),
+                "Breaking a fruit leaf does not run its harvest table");
+        test.succeed();
     }
 
     private static void sapling(GameTestHelper test, FruitTreeEntry tree) {

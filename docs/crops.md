@@ -44,6 +44,8 @@ public static final SimpleCropEntry GARLIC = CONTENT.crops().createSimple("garli
 
 `createBerryBush(方块路径, 浆果物品路径)` 注册继承原版甜浆果丛的方块，以及用于种植它的浆果。可以在 `berry(...)` 中配置食物属性、名称和物品标签。
 
+如果种植用的物品和主要产物不同，可以把种子 ID 传给 `createBerryBush`，再用 `.produce(产物引用)` 指定单独注册的物品。右键采摘时，年龄 2 掉落 1–2 个产物，年龄 3 掉落 2–3 个产物，两个阶段均额外掉落 1 粒种子。破坏时也会生成这两种掉落，时运只增加主要产物的数量。
+
 ```java
 public static final BerryBushEntry BLUEBERRY_BUSH = CONTENT.crops()
     .createBerryBush("blueberry_bush", "blueberry")
@@ -283,6 +285,14 @@ public static final FruitTreeEntry CHERRY = CONTENT.crops().createFruitTree("che
 
 要复用现有果实物品，可使用 `.fruit(() -> Items.APPLE)` 或直接传入已有物品的 `DeferredItem`。
 Core 只为这类果树注册树苗和结果叶，采摘时掉落指定物品。
+
+`.trunk(...)` 和 `.leaves(...)` 也接受已声明的延迟方块引用。消费模组要先绑定基础方块的注册表，再绑定果树注册表。
+可用 `.shape(trunkPlacer, foliagePlacer, featureSize)` 自定义树形。使用
+`.fruitPlacement(FruitPlacement.UNDER_CROWN)` 时，会把最高一节树干四周、本次树冠生成的叶块替换成结果叶。
+
+`.harvestLoot(context -> ...)` 接受返回 `LootTable.Builder` 的数据生成回调。`context.fruit()` 是果树的产物，
+`context.leaves()` 是结果叶方块。右键采收成熟果实时会使用生成的 `loot_table/harvest/<果树ID>.json`。
+省略该配置时，每次采收掉落一个果实。
 
 在数据生成事件中，除了已有的模型、掉落物、语言和标签 provider，再注册
 `new ModFruitTreeProvider(output, CONTENT, event.getWorldLookupProvider())` 来输出树苗引用的 Feature。

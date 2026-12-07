@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.aquiferic.diversitycore.api.machine.MachineEntry;
 import net.aquiferic.diversitycore.api.machine.MachineStats;
+import net.aquiferic.diversitycore.api.machine.MachineStatus;
+import net.aquiferic.diversitycore.api.machine.RedstoneMode;
 import net.aquiferic.diversitycore.api.recipe.RecipeRegistry;
 import net.aquiferic.diversitycore.api.recipe.RecipeTypeEntry;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeDisplay;
@@ -33,7 +35,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -78,12 +82,14 @@ final class MachineVerification {
                 List.of(Component.literal("Revision " + viewerRevision))));
         var generation = FUNCTIONS.register("machine_fuel_generator", () -> MachineVerification::fuelGenerator);
         var automation = FUNCTIONS.register("machine_automation", () -> MachineVerification::automation);
+        var redstone = FUNCTIONS.register("machine_redstone", () -> MachineVerification::redstone);
         FUNCTIONS.register(bus);
         bus.addListener((RegisterGameTestsEvent event) -> {
             var env = event.registerEnvironment(Identifier.fromNamespaceAndPath(NS, "machines"));
             var data = new TestData<>(env, Identifier.fromNamespaceAndPath(NS, "empty"), 100, 0, true);
             event.registerTest(generation.getId(), new FunctionGameTestInstance(generation.key(), data));
             event.registerTest(automation.getId(), new FunctionGameTestInstance(automation.key(), data));
+            event.registerTest(redstone.getId(), new FunctionGameTestInstance(redstone.key(), data));
         });
     }
 
@@ -132,6 +138,56 @@ final class MachineVerification {
             "Viewer and generator agree on coal output");
         helper.assertTrue(displays.stream().noneMatch(display -> display.slots().getFirst().stack().is(Items.STONE)),
             "Viewer excludes non-fuels");
+        helper.succeed();
+    }
+
+    private static void redstone(GameTestHelper helper) {
+        helper.setBlock(POS, ModBlocks.GENERATOR.block().get());
+        var machine = helper.getBlockEntity(POS, MachineBlockEntity.class);
+        var level = helper.getLevel();
+        var signalPos = machine.position().east();
+        var target = Blocks.TARGET.defaultBlockState();
+        machine.setItem(0, new ItemStack(Items.COAL));
+        helper.assertValueEqual(machine.redstoneMode(), RedstoneMode.LOW_SIGNAL, "Default mode");
+
+        level.setBlock(signalPos, target, Block.UPDATE_CLIENTS);
+        level.setBlock(signalPos, target.setValue(BlockStateProperties.POWER, 6), Block.UPDATE_CLIENTS);
+        tick(machine);
+        helper.assertTrue(machine.isEnabled(), "Low mode enables the machine at signal 6");
+        helper.assertTrue(machine.storedEnergy() > 0, "Generator runs in low mode");
+        long stored = machine.storedEnergy();
+        int burnTicks = machine.remainingBurnTicks();
+
+        level.setBlock(signalPos, target.setValue(BlockStateProperties.POWER, 7), Block.UPDATE_CLIENTS);
+        tick(machine);
+        helper.assertFalse(machine.isEnabled(), "Low mode disables the machine at signal 7");
+        helper.assertValueEqual(machine.state().getValue(MachineBlock.STATUS), MachineStatus.PAUSED, "Paused block model");
+        helper.assertValueEqual(machine.storedEnergy(), stored, "Disabled machine produces no energy");
+        helper.assertValueEqual(machine.remainingBurnTicks(), burnTicks, "Disabled machine preserves fuel progress");
+
+        machine.setRedstoneMode(RedstoneMode.DISABLED);
+        helper.assertFalse(machine.isEnabled(), "Disabled mode ignores signal 7");
+        machine.setRedstoneMode(RedstoneMode.HIGH_SIGNAL);
+        tick(machine);
+        helper.assertTrue(machine.isEnabled(), "High mode enables the machine at signal 7");
+        helper.assertTrue(machine.storedEnergy() > stored, "Generator resumes producing energy");
+
+        var restored = (MachineBlockEntity) BlockEntity.loadStatic(machine.position(), machine.state(),
+            machine.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+        helper.assertValueEqual(restored.redstoneMode(), RedstoneMode.HIGH_SIGNAL, "Redstone mode survives save/load");
+        level.setBlock(signalPos, target.setValue(BlockStateProperties.POWER, 6), Block.UPDATE_CLIENTS);
+        helper.assertFalse(machine.isEnabled(), "High mode disables the machine at signal 6");
+
+        var receiverPos = machine.position().west();
+        level.setBlockAndUpdate(receiverPos, fixture.block().get().defaultBlockState());
+        var receiver = (MachineBlockEntity) level.getBlockEntity(receiverPos);
+        long energyBeforePush = machine.storedEnergy();
+        int fuelBeforePush = machine.remainingBurnTicks();
+        tick(machine);
+        helper.assertTrue(receiver.storedEnergy() > 0, "Disabled machine still pushes stored energy");
+        helper.assertValueEqual(machine.storedEnergy() + receiver.storedEnergy(), energyBeforePush,
+            "Transfer does not generate energy while disabled");
+        helper.assertValueEqual(machine.remainingBurnTicks(), fuelBeforePush, "Transfer does not advance fuel processing");
         helper.succeed();
     }
 

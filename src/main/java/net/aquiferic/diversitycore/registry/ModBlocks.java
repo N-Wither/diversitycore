@@ -7,6 +7,7 @@ import net.aquiferic.diversitycore.api.machine.MachineEntry;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeViewerRegistry;
 import net.aquiferic.diversitycore.content.machine.FuelGenerator;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -28,6 +29,7 @@ public final class ModBlocks {
         .output(FuelGenerator.REMAINDER_SLOT)
         .energy(e -> e.capacity(10_000).maxInput(0).maxOutput(1_000).acceptsEnergy(false))
         .pushEnergy()
+        .redstoneControl(ModBlocks::generatorIcon)
         .stat(FuelGenerator.POWER, FuelGenerator.BASE_POWER)
         .logic(FuelGenerator::new)
         .displayName("Fuel Generator")
@@ -37,6 +39,8 @@ public final class ModBlocks {
 
     private ModBlocks() {
     }
+
+    private static ItemStack generatorIcon() { return GENERATOR.item().get().getDefaultInstance(); }
 
     static void init() {
         RecipeViewerRegistry.register(new RecipeViewerRegistry.Category(FuelGenerator.CATEGORY,

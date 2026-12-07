@@ -1,5 +1,7 @@
 package net.aquiferic.diversitycore.verification;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.aquiferic.diversitycore.api.machine.RedstoneMode;
 import net.aquiferic.diversitycore.content.machine.FuelGenerator;
 import net.aquiferic.diversitycore.client.screen.MachineScreen;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
@@ -8,6 +10,8 @@ import net.aquiferic.diversitycore.network.RecipeViewerSync;
 import net.aquiferic.diversitycore.registry.ModBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
@@ -34,6 +38,7 @@ public final class MachineClientVerification {
     private static boolean nativeRecipeReceived;
     private static boolean reloadRequested;
     private static boolean menuRequested;
+    private static boolean redstoneRequested;
     private static long deadline;
 
     @SubscribeEvent
@@ -105,9 +110,32 @@ public final class MachineClientVerification {
             });
             return;
         }
-        if (!(client.gui.screen() instanceof MachineScreen) || !(client.player.containerMenu instanceof MachineMenu menu)
+        if (!(client.gui.screen() instanceof MachineScreen screen) || !(client.player.containerMenu instanceof MachineMenu menu)
                 || menu.energyCapacity() != 10_000 || menu.storedEnergy() != 10_000 || menu.remainingBurnTicks() != 70_000) return;
+        if (!redstoneRequested) {
+            if (!menu.redstoneControl() || !menu.mainTabIcon().is(ModBlocks.GENERATOR.item().get())) {
+                throw new AssertionError("Missing generator redstone control or main tab icon");
+            }
+            click(screen, -12, 42);
+            if (!menu.redstoneTab() || menu.getSlot(0).isActive()) {
+                throw new AssertionError("Redstone tab should hide the generator's slots");
+            }
+            click(screen, 52, 44);
+            redstoneRequested = true;
+            return;
+        }
+        if (menu.redstoneMode() != RedstoneMode.DISABLED || menu.isEnabled()) return;
+        click(screen, -12, 16);
+        if (menu.redstoneTab() || !menu.getSlot(0).isActive()) {
+            throw new AssertionError("Main tab should restore the generator's slots");
+        }
         System.out.println("Machine menu and viewer verified after login and reload (JEI installed: " + expectJei + ")");
         client.stop();
+    }
+
+    private static void click(MachineScreen screen, int x, int y) {
+        var event = new MouseButtonEvent(screen.getLeftPos() + x, screen.getTopPos() + y,
+            new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        if (!screen.mouseClicked(event, false)) throw new AssertionError("Machine control did not handle click");
     }
 }

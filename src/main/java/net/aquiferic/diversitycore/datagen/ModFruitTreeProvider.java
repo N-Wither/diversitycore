@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
+import net.aquiferic.diversitycore.api.registry.FruitTreeShape;
 import net.aquiferic.diversitycore.content.block.FruitLeavesBlock;
 import net.aquiferic.diversitycore.worldgen.FruitLeavesDecorator;
 import net.minecraft.core.Holder;
@@ -44,10 +45,12 @@ public final class ModFruitTreeProvider implements DataProvider {
                     .<Holder<BlockStateProvider>>map(
                             key -> context.lookup(Registries.BLOCK_STATE_PROVIDER).getOrThrow(key))
                     .orElse(shape.belowTrunkProvider());
+            var geometry = definition.customShape()
+                    .orElseGet(() -> new FruitTreeShape(shape.trunkPlacer(), shape.foliagePlacer(), shape.minimumSize()));
             context.register(entry.feature(), new TreeFeature(
-                    Holder.direct(new SimpleStateProvider(definition.trunk().defaultBlockState())), shape.trunkPlacer(),
-                    Holder.direct(foliage), shape.foliagePlacer(), shape.rootPlacer(), shape.minimumSize(),
-                    List.of(new FruitLeavesDecorator(ripeLeaves)), shape.ignoreVines(), belowTrunk));
+                    Holder.direct(new SimpleStateProvider(definition.trunk().defaultBlockState())), geometry.trunk(),
+                    Holder.direct(foliage), geometry.foliage(), shape.rootPlacer(), geometry.space(),
+                    List.of(new FruitLeavesDecorator(ripeLeaves, definition.placement())), shape.ignoreVines(), belowTrunk));
         }
     }
 

@@ -2,6 +2,7 @@ package net.aquiferic.diversitycore.verification;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
+import net.aquiferic.diversitycore.api.registry.FluidEntry;
 import net.aquiferic.diversitycore.api.registry.ItemModelType;
 import net.aquiferic.diversitycore.datagen.ModLootProvider;
 import net.aquiferic.diversitycore.datagen.ModItemTagsProvider;
@@ -24,6 +25,8 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 public final class ContentRegistryVerification {
     private final ContentRegistry registered = new ContentRegistry("diversitycore_verification");
     private final AtomicInteger factoryCalls = new AtomicInteger();
+    private final FluidEntry oil;
+    private final FluidEntry virtualFluid;
 
     public ContentRegistryVerification(IEventBus bus) {
         PowerBankVerification.register(bus);
@@ -39,6 +42,11 @@ public final class ContentRegistryVerification {
         noItemRejectsItemTags();
         fruitTreeContracts();
         quickTagConversionsAreTyped();
+        fluidConflictsDoNotPartiallyRegister();
+        oil = registered.fluids().createThick("oil").tint(0x47301F).displayName("Oil")
+                .bucketDisplayName("en_us", "Oil Bucket").type(p -> p.lightLevel(7)).register();
+        virtualFluid = registered.fluids().create("virtual_fluid").noBlock().noBucket().register();
+        require(!oil.source().isBound() && !oil.flowing().isBound(), "Fluids must stay deferred");
         registered.items().create("custom_item", properties -> {
             factoryCalls.incrementAndGet();
             return new CustomItem(properties);
@@ -79,7 +87,23 @@ public final class ContentRegistryVerification {
         bus.addListener(this::verifyRegisteredContent);
     }
 
+    @SuppressWarnings("deprecation")
     private void verifyRegisteredContent(GatherDataEvent.Server event) {
+        require(oil.source().get().getFlowing() == oil.flowing().get()
+                        && oil.flowing().get().getSource() == oil.source().get(), "Fluid variants must be linked");
+        require(oil.source().get().getFluidType() == oil.type().get()
+                        && oil.flowing().get().getFluidType() == oil.type().get(), "Fluid type must be shared");
+        var bucket = oil.bucket().orElseThrow().get();
+        require(bucket.getContent() == oil.source().get() && oil.flowing().get().getBucket() == bucket,
+                "Bucket and fluid must reference each other");
+        var block = oil.block().orElseThrow().get();
+        require(block.defaultBlockState().getFluidState().getType() == oil.source().get()
+                        && oil.source().get().defaultFluidState().createLegacyBlock().is(block)
+                        && block.defaultBlockState().getLightEmission() == 7,
+                "Fluid and liquid block must reference each other");
+        require(virtualFluid.block().isEmpty() && virtualFluid.bucket().isEmpty()
+                        && virtualFluid.source().get().defaultFluidState().createLegacyBlock().isAir(),
+                "Virtual fluid must omit its bucket and liquid block");
         PowerBankVerification.verifyStorage();
         EnergyBarVerification.verify();
         if (net.neoforged.fml.ModList.get().isLoaded("jade")) {
@@ -101,6 +125,17 @@ public final class ContentRegistryVerification {
         event.addProvider(new ModBlockTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         event.addProvider(new ModFruitTreeProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         System.out.println("Content API verification passed (dedicated server)");
+    }
+
+    private static void fluidConflictsDoNotPartiallyRegister() {
+        var content = new ContentRegistry("fluid_contracts");
+        content.items().create("oil_bucket").register();
+        var oil = content.fluids().create("oil");
+        expect(IllegalArgumentException.class, oil::register);
+        require(content.fluidDefinitions().isEmpty(), "Bucket collisions must leave the fluid unregistered");
+        oil.noBucket().register();
+        expect(IllegalStateException.class, oil::register);
+        expect(IllegalArgumentException.class, () -> content.fluids().create("flowing_oil").register());
     }
 
     private static void fruitTreeContracts() {

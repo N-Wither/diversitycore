@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -15,6 +16,7 @@ import net.aquiferic.diversitycore.api.machine.MachineDefinition;
 import net.aquiferic.diversitycore.api.machine.MachineEntry;
 import net.aquiferic.diversitycore.api.machine.MachineLogic;
 import net.aquiferic.diversitycore.api.machine.MachineStats;
+import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,8 @@ import org.jspecify.annotations.Nullable;
 
 public final class MachineBuilder extends ContentBuilder<MachineBuilder> {
     private final List<MachineDefinition.Slot> slots = new ArrayList<>();
+    private final List<MachineDefinition.Tank> tanks = new ArrayList<>();
+    private BiFunction<BlockBehaviour.Properties, Supplier<MachineEntry>, MachineBlock> blockFactory = MachineBlock::new;
     private final Map<Identifier, Long> stats = new LinkedHashMap<>();
     private final List<BiConsumer<MachineContextView, MachineStats.Modifiers>> modifiers = new ArrayList<>();
     private EnergySpec energy = new EnergySpec(0, 0, 0);
@@ -33,6 +37,7 @@ public final class MachineBuilder extends ContentBuilder<MachineBuilder> {
     private Consumer<BlockBehaviour.Properties> properties = p -> {};
     private boolean customModel;
     private boolean wrenchSupport = true;
+    private @Nullable Supplier<ItemStack> mainTabIcon;
 
     MachineBuilder(ContentRegistry registry, Identifier id) { super(registry, id, "block"); }
 
@@ -63,6 +68,22 @@ public final class MachineBuilder extends ContentBuilder<MachineBuilder> {
         return this;
     }
 
+    public MachineBuilder tank(String name, int capacity) {
+        ensureMutable();
+        var tank = new MachineDefinition.Tank(name, capacity);
+        if (tanks.stream().anyMatch(existing -> existing.name().equals(name))) {
+            throw new IllegalArgumentException("Duplicate tank " + name + " in " + id);
+        }
+        tanks.add(tank);
+        return this;
+    }
+
+    public MachineBuilder block(BiFunction<BlockBehaviour.Properties, Supplier<MachineEntry>, MachineBlock> factory) {
+        ensureMutable();
+        blockFactory = Objects.requireNonNull(factory);
+        return this;
+    }
+
     public MachineBuilder energy(Consumer<EnergySpec.Builder> configure) {
         ensureMutable();
         var builder = new EnergySpec.Builder();
@@ -76,6 +97,13 @@ public final class MachineBuilder extends ContentBuilder<MachineBuilder> {
     public MachineBuilder pushEnergy() {
         ensureMutable();
         pushEnergy = true;
+        return this;
+    }
+
+    /** Enables redstone control and supplies the icon for the machine's main tab. */
+    public MachineBuilder redstoneControl(Supplier<ItemStack> mainTabIcon) {
+        ensureMutable();
+        this.mainTabIcon = Objects.requireNonNull(mainTabIcon);
         return this;
     }
 
@@ -128,8 +156,8 @@ public final class MachineBuilder extends ContentBuilder<MachineBuilder> {
         values.put(MachineStats.MAX_INPUT, (long) energy.maxInput());
         values.put(MachineStats.MAX_OUTPUT, (long) energy.maxOutput());
         var definition = new MachineDefinition(id, slots, new MachineStats(values), acceptsEnergy,
-            suppliesEnergy, pushEnergy, logic, modifiers);
-        var entry = registry.addMachine(this, definition, properties, customModel, wrenchSupport);
+            suppliesEnergy, pushEnergy, logic, modifiers, tanks, mainTabIcon);
+        var entry = registry.addMachine(this, definition, properties, blockFactory, customModel, wrenchSupport);
         markSubmitted();
         return entry;
     }

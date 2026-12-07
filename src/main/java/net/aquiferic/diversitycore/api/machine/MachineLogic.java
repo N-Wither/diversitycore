@@ -9,7 +9,7 @@ public interface MachineLogic {
 
     default void load(ValueInput input) {}
     default void save(ValueOutput output) {}
-    /** Progress in the inclusive range 0 to 1000, for the standard menu. */
+    /** Progress in the inclusive range 0 to 1000, for menus and Jade. */
     default int progress() { return 0; }
     /** Remaining burn time in ticks, or -1 when this machine has no burn time to show. */
     default int remainingBurnTicks() { return -1; }

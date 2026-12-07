@@ -9,14 +9,13 @@ import net.minecraft.commands.Commands;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** 在模组构造期间声明命令。每次创建服务端 dispatcher 时都会重新构建节点。 */
+/** Declare commands during mod construction.Nodes will be reconstructed every time server-side dispatchers created. */
 public final class CommandRegistry {
     private final Map<String, Definition> commands = new LinkedHashMap<>();
     private final java.util.Set<String> names = new java.util.HashSet<>();
     private boolean attached;
 
-    public CommandRegistry add(String name, Supplier<LiteralArgumentBuilder<CommandSourceStack>> factory,
-                               String... aliases) {
+    public CommandRegistry add(String name, Supplier<LiteralArgumentBuilder<CommandSourceStack>> factory, String... aliases) {
         if (attached) throw new IllegalStateException("Command registry already attached");
         java.util.Objects.requireNonNull(factory);
         var all = new java.util.HashSet<String>();
@@ -34,7 +33,6 @@ public final class CommandRegistry {
         return this;
     }
 
-    /** 传入 NeoForge 游戏事件总线。 */
     public void register(IEventBus gameBus) {
         if (attached) throw new IllegalStateException("Command registry already attached");
         attached = true;
@@ -57,6 +55,5 @@ public final class CommandRegistry {
         });
     }
 
-    private record Definition(Supplier<LiteralArgumentBuilder<CommandSourceStack>> factory,
-                              java.util.List<String> aliases) {}
+    private record Definition(Supplier<LiteralArgumentBuilder<CommandSourceStack>> factory, java.util.List<String> aliases) {}
 }

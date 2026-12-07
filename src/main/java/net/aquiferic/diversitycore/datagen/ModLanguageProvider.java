@@ -35,6 +35,18 @@ public final class ModLanguageProvider extends LanguageProvider {
                 add(definition.holder().get(), name);
             }
         }
+        for (var definition : content.fluidDefinitions()) {
+            String name = definition.names().get(locale);
+            if (name != null) {
+                var entry = definition.entry();
+                add(entry.type().get().getDescriptionId(), name);
+                entry.block().ifPresent(block -> add(block.get(), name));
+            }
+            String bucketName = definition.bucketNames().get(locale);
+            if (bucketName != null) {
+                definition.entry().bucket().ifPresent(bucket -> add(bucket.get(), bucketName));
+            }
+        }
         for (var definition : content.cropDefinitions()) {
             String name = definition.names().get(locale);
             if (name != null) {

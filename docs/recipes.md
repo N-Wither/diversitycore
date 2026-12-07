@@ -169,3 +169,27 @@ Provider 使用 26.3 的原生多注册表 bootstrap 和 codec，输出 `data/yo
 ## 验证
 
 执行 `.\gradlew.bat verifyRecipeApi` 检查声明生命周期、延迟引用、全部配方类型、解锁设置和生成 JSON 的原生 codec 回读。该验证也已纳入 `check`。验证资源输出到 `build/verification-data`，不打包进正式模组。
+
+## 自定义配方
+
+先用 `registerType` 注册原生配方类型和序列化器，再用同一个 `RecipeRegistry` 声明配方实例。
+
+```java
+var type = RECIPES.registerType("pressing", () -> PressingRecipe.SERIALIZER, true);
+
+RECIPES.custom("pressing/example", type, output -> createPressingRecipe(output))
+    .register();
+```
+
+工厂在数据生成时执行，可以通过 `BootstrapContextAccess.lookup` 查询注册表。返回的配方必须使用指定的类型和序列化器。自定义配方与工作台等内置配方共用 ID 冲突检查、注册生命周期和 `ModRecipeProvider`。默认只生成配方文件。配方需要配方书解锁进度时，可以用 `.unlockedBy(...)` 提供条件，再用 `.category(...)` 选择进度目录。
+
+`net.aquiferic.diversitycore.util.RecipeUtil` 可以在配方工厂里直接构造原料和产物。字符串使用完整的命名空间，标签加 `#`。用有数量的 `ingredient` 构造 `SizedIngredient`，用无数量的 `ingredient` 构造原版 `Ingredient`，用 `item` 构造适合数据生成的 `ItemStackTemplate`。
+
+```java
+var mushrooms = RecipeUtil.ingredient(output, "#c:mushrooms", 2);
+var bowl = RecipeUtil.ingredient(Items.BOWL);
+var water = RecipeUtil.fluid(Fluids.WATER, 1000);
+var stew = RecipeUtil.item(Items.MUSHROOM_STEW);
+```
+
+带查找上下文的 `ingredient` 和 `fluid` 分别支持物品、流体的 ID 和标签。物品和流体标签会保留在生成的配方里，成员由数据包决定。`item(ItemStack)` 保留已有物品堆的数量和数据组件。数据生成时也可用 `item(物品, 数量, DataComponentPatch)` 指定组件。流体数量用 mB 表示。

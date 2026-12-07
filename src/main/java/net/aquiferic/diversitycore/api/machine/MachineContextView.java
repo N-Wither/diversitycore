@@ -10,6 +10,8 @@ public interface MachineContextView {
     ServerLevel serverLevel();
     BlockPos position();
     BlockState state();
+    /** Whether redstone settings allow the machine's processing logic to tick. */
+    default boolean isEnabled() { return true; }
     /** Returns a copy of the current stack. */
     ItemStack item(String slot);
     long storedEnergy();

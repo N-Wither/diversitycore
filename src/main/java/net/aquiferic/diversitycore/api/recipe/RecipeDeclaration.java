@@ -22,12 +22,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
+import org.jspecify.annotations.Nullable;
 
 /** Common submission lifecycle and recipe-book unlocking. Builders are single-use. */
 public abstract class RecipeDeclaration<S extends RecipeDeclaration<S>> {
@@ -106,8 +108,15 @@ public abstract class RecipeDeclaration<S extends RecipeDeclaration<S>> {
         }
     }
 
+    final @Nullable AdvancementHolder explicitAdvancement(RecipeOutput output) {
+        if (criteria.isEmpty()) return null;
+        var builder = new RecipeUnlockAdvancementBuilder();
+        criteria.forEach(builder::unlockedBy);
+        return builder.build(output, key(), category);
+    }
+
     final Ingredient resolve(RecipeInput input, RecipeOutput output) {
-        var ingredient = input.resolve(output.lookup(Registries.ITEM));
+        var ingredient = input.resolve(output);
         // Named tags may be intentionally empty while datagen bootstraps its lookup.
         if (!ingredient.isCustom() && ingredient.getValues().unwrapKey().isEmpty() && ingredient.isEmpty()) {
             throw invalid("Ingredient cannot be empty");

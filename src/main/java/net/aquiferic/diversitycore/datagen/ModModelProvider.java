@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 
 public final class ModModelProvider extends ModelProvider {
     private final ContentRegistry content;
@@ -57,6 +58,28 @@ public final class ModModelProvider extends ModelProvider {
             if (definition.item() != null) {
                 blocks.registerSimpleItemModel(definition.item().get(), model);
             }
+        }
+        for (var definition : content.fluidDefinitions()) {
+            var entry = definition.entry();
+            entry.block().ifPresent(holder -> {
+                var block = holder.get();
+                var model = ModelTemplates.PARTICLE_ONLY.create(block,
+                        TextureMapping.particle(new Material(definition.stillTexture())), blocks.modelOutput);
+                blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
+                        BlockModelGenerators.plainVariant(model)));
+            });
+            entry.bucket().ifPresent(holder -> {
+                if (definition.bucketTexture().isPresent()) {
+                    items.generateFlatItem(holder.get(), definition.bucketTexture().orElseThrow(), ModelTemplates.FLAT_ITEM);
+                    return;
+                }
+                var textures = new DynamicFluidContainerModel.Textures(Optional.empty(),
+                        Optional.of(new Material(Identifier.withDefaultNamespace("item/bucket"))),
+                        Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid"))),
+                        Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid_cover"))));
+                items.itemModelOutput.accept(holder.get(),
+                        new DynamicFluidContainerModel.Unbaked(textures, entry.source().get(), true, true, true));
+            });
         }
         for (var definition : content.cropDefinitions()) {
             cropModels(blocks, definition.entry().block().get(), definition.textures(), definition.model(), definition.textureRatio());

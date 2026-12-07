@@ -4,9 +4,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.aquiferic.diversitycore.api.registry.TagValidator;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.worldgen.BootstrapContextAccess;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
@@ -87,6 +89,15 @@ public final class RecipeRegistry {
         if (recipes.putIfAbsent(declaration.id, declaration) != null) {
             throw new IllegalArgumentException("Duplicate recipe ID: " + declaration.id);
         }
+    }
+
+    /**
+     * Declares a custom recipe alongside vanilla recipes, using the same IDs and data provider.
+     * The factory runs during datagen with access to registry lookups.
+     */
+    public <T extends Recipe<?>> CustomRecipeDeclaration<T> custom(String path, RecipeTypeEntry<T> type,
+            Function<? super BootstrapContextAccess, ? extends T> factory) {
+        return new CustomRecipeDeclaration<>(this, id(path), type, factory);
     }
 
     public ShapedRecipe shaped(String path, ItemLike result) {

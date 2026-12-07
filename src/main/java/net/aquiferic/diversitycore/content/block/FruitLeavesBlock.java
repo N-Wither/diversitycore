@@ -1,7 +1,9 @@
 package net.aquiferic.diversitycore.content.block;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -20,23 +22,36 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 
 public final class FruitLeavesBlock extends LeavesBlock implements BonemealableBlock {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_3;
     public static final int RIPE_AGE = 3;
     private final LeavesBlock baseLeaves;
     private final Supplier<? extends Item> fruit;
+    @Nullable private final ResourceKey<LootTable> harvestLootTable;
 
     public FruitLeavesBlock(Properties properties, LeavesBlock baseLeaves, Supplier<? extends Item> fruit) {
+        this(properties, baseLeaves, fruit, null);
+    }
+
+    public FruitLeavesBlock(Properties properties, LeavesBlock baseLeaves, Supplier<? extends Item> fruit,
+            @Nullable ResourceKey<LootTable> harvestLootTable) {
         super(AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties);
         this.baseLeaves = baseLeaves;
         this.fruit = fruit;
+        this.harvestLootTable = harvestLootTable;
         registerDefaultState(defaultBlockState().setValue(AGE, 0));
     }
 
     public LeavesBlock baseLeaves() {
         return baseLeaves;
+    }
+
+    public Optional<ResourceKey<LootTable>> harvestLootTable() {
+        return Optional.ofNullable(harvestLootTable);
     }
 
     @Override
@@ -90,9 +105,14 @@ public final class FruitLeavesBlock extends LeavesBlock implements BonemealableB
             return InteractionResult.PASS;
         }
         if (level instanceof ServerLevel serverLevel) {
+            if (harvestLootTable == null) {
+                popResourceFromFace(serverLevel, pos, hit.getDirection(), new ItemStack(fruit.get()));
+            } else {
+                dropFromBlockInteractLootTable(serverLevel, harvestLootTable, pos, state, level.getBlockEntity(pos),
+                        null, player, (world, stack) -> popResourceFromFace(world, pos, hit.getDirection(), stack));
+            }
             var harvested = state.setValue(AGE, 0);
             serverLevel.setBlock(pos, harvested, UPDATE_CLIENTS);
-            popResourceFromFace(serverLevel, pos, hit.getDirection(), new ItemStack(fruit.get()));
             serverLevel.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, harvested));
         }
         return InteractionResult.SUCCESS_SERVER;

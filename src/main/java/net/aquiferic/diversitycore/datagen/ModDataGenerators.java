@@ -27,6 +27,10 @@ public final class ModDataGenerators {
         locales.addAll(translations.keySet());
         content.itemDefinitions().forEach(definition -> locales.addAll(definition.names().keySet()));
         content.blockDefinitions().forEach(definition -> locales.addAll(definition.names().keySet()));
+        content.fluidDefinitions().forEach(definition -> {
+            locales.addAll(definition.names().keySet());
+            locales.addAll(definition.bucketNames().keySet());
+        });
         content.cropDefinitions().forEach(definition -> locales.addAll(definition.names().keySet()));
         content.simpleCropDefinitions().forEach(definition -> locales.addAll(definition.names().keySet()));
         content.berryBushDefinitions().forEach(definition -> locales.addAll(definition.names().keySet()));

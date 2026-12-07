@@ -1,0 +1,139 @@
+package net.aquiferic.diversitycore.api.registry;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.FluidType;
+
+public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
+    Identifier flowingTexture;
+    Identifier bucketTexture;
+    final Map<String, String> bucketNames = new LinkedHashMap<>();
+    int tint = 0xFFFFFFFF;
+    int tickRate = 5;
+    int slopeFindDistance = 4;
+    int levelDecreasePerBlock = 1;
+    boolean hasBlock = true;
+    boolean hasBucket = true;
+    private final boolean thick;
+    Consumer<FluidType.Properties> typeProperties = properties -> {};
+
+    FluidBuilder(ContentRegistry registry, Identifier id, boolean thick) {
+        super(registry, id, "block/fluid");
+        this.thick = thick;
+        String preset = thick ? "thick" : "thin";
+        texture = Identifier.fromNamespaceAndPath("diversitycore", "block/fluid/" + preset + "_fluid_still");
+        flowingTexture = texture.withPath("block/fluid/" + preset + "_fluid_flow");
+        if (thick) {
+            tickRate = 30;
+            slopeFindDistance = 2;
+            levelDecreasePerBlock = 2;
+        }
+    }
+
+    @Override
+    protected FluidBuilder self() {
+        return this;
+    }
+
+    public FluidBuilder stillTexture(String textureId) {
+        return texture(textureId);
+    }
+
+    public FluidBuilder flowingTexture(String textureId) {
+        return flowingTexture(Identifier.parse(textureId));
+    }
+
+    public FluidBuilder flowingTexture(Identifier textureId) {
+        ensureMutable();
+        flowingTexture = Objects.requireNonNull(textureId);
+        return this;
+    }
+
+    public FluidBuilder bucketTexture(String textureId) {
+        ensureMutable();
+        bucketTexture = Identifier.parse(textureId);
+        return this;
+    }
+
+    public FluidBuilder bucketDisplayName(String locale, String name) {
+        putDisplayName(bucketNames, locale, name);
+        return this;
+    }
+
+    /** Accepts RGB; use {@link #tintArgb(int)} to specify alpha explicitly. */
+    public FluidBuilder tint(int rgb) {
+        return tintArgb(rgb | 0xFF000000);
+    }
+
+    public FluidBuilder tintArgb(int argb) {
+        ensureMutable();
+        tint = argb;
+        return this;
+    }
+
+    public FluidBuilder noBlock() {
+        ensureMutable();
+        hasBlock = false;
+        return this;
+    }
+
+    public FluidBuilder noBucket() {
+        ensureMutable();
+        hasBucket = false;
+        return this;
+    }
+
+    public FluidBuilder tickRate(int ticks) {
+        ensureMutable();
+        if (ticks < 1) throw new IllegalArgumentException("Fluid tick rate must be positive");
+        tickRate = ticks;
+        return this;
+    }
+
+    public FluidBuilder slopeFindDistance(int distance) {
+        ensureMutable();
+        if (distance < 1) throw new IllegalArgumentException("Fluid slope distance must be positive");
+        slopeFindDistance = distance;
+        return this;
+    }
+
+    public FluidBuilder levelDecreasePerBlock(int decrease) {
+        ensureMutable();
+        if (decrease < 1 || decrease > 8) {
+            throw new IllegalArgumentException("Fluid level decrease must be between 1 and 8");
+        }
+        levelDecreasePerBlock = decrease;
+        return this;
+    }
+
+    public FluidBuilder type(Consumer<FluidType.Properties> configure) {
+        ensureMutable();
+        typeProperties = typeProperties.andThen(Objects.requireNonNull(configure));
+        return this;
+    }
+
+    FluidType createType() {
+        var properties = FluidType.Properties.create()
+                .descriptionId("fluid." + id.getNamespace() + "." + id.getPath().replace('/', '.'))
+                .canConvertToSource(false)
+                .sound(SoundActions.BUCKET_FILL, thick ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
+                .sound(SoundActions.BUCKET_EMPTY, thick ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY);
+        if (thick) {
+            properties.density(3000).viscosity(6000).canSwim(false).canDrown(false);
+        }
+        typeProperties.accept(properties);
+        return new FluidType(properties);
+    }
+
+    public FluidEntry register() {
+        ensureMutable();
+        var entry = registry.addFluid(this);
+        markSubmitted();
+        return entry;
+    }
+}

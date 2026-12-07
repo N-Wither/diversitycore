@@ -11,10 +11,25 @@ import org.jspecify.annotations.Nullable;
 
 public record MachineDefinition(Identifier id, List<Slot> slots, MachineStats baseStats,
         boolean acceptsEnergy, boolean suppliesEnergy, boolean pushEnergy,
-        Supplier<? extends MachineLogic> logic, List<BiConsumer<MachineContextView, MachineStats.Modifiers>> modifiers) {
+        Supplier<? extends MachineLogic> logic, List<BiConsumer<MachineContextView, MachineStats.Modifiers>> modifiers,
+        List<Tank> tanks, @Nullable Supplier<ItemStack> mainTabIcon) {
+    public MachineDefinition(Identifier id, List<Slot> slots, MachineStats baseStats,
+            boolean acceptsEnergy, boolean suppliesEnergy, boolean pushEnergy, Supplier<? extends MachineLogic> logic,
+            List<BiConsumer<MachineContextView, MachineStats.Modifiers>> modifiers, List<Tank> tanks) {
+        this(id, slots, baseStats, acceptsEnergy, suppliesEnergy, pushEnergy, logic, modifiers, tanks, null);
+    }
+
+    public boolean redstoneControl() { return mainTabIcon != null; }
+
+    public MachineDefinition(Identifier id, List<Slot> slots, MachineStats baseStats,
+            boolean acceptsEnergy, boolean suppliesEnergy, boolean pushEnergy, Supplier<? extends MachineLogic> logic,
+            List<BiConsumer<MachineContextView, MachineStats.Modifiers>> modifiers) {
+        this(id, slots, baseStats, acceptsEnergy, suppliesEnergy, pushEnergy, logic, modifiers, List.of());
+    }
     public MachineDefinition {
         slots = List.copyOf(slots);
         modifiers = List.copyOf(modifiers);
+        tanks = List.copyOf(tanks);
     }
 
     public int slotIndex(String name) {
@@ -22,6 +37,14 @@ public record MachineDefinition(Identifier id, List<Slot> slots, MachineStats ba
             if (slots.get(i).name().equals(name)) return i;
         }
         throw new IllegalArgumentException("Unknown slot " + name + " in " + id);
+    }
+
+    public record Tank(String name, int capacity) {
+        public Tank {
+            if (!name.matches("[a-z0-9_]+") || capacity <= 0) {
+                throw new IllegalArgumentException("Invalid tank " + name + " with capacity " + capacity);
+            }
+        }
     }
 
     /** Directions are relative to a north-facing machine. A null side denotes an unsided request. */

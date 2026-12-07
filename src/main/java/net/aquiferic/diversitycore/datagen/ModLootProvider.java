@@ -2,10 +2,11 @@ package net.aquiferic.diversitycore.datagen;
 
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import net.aquiferic.diversitycore.api.loot.CropLootContext;
 import net.aquiferic.diversitycore.api.loot.CropLootFactory;
 import net.aquiferic.diversitycore.api.loot.CropLootTables;
-import net.aquiferic.diversitycore.api.registry.BerryBushEntry;
+import net.aquiferic.diversitycore.api.loot.FruitTreeHarvestLootContext;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
 import net.aquiferic.diversitycore.api.registry.CropDefinition;
 import net.aquiferic.diversitycore.content.block.CropPlantBlock;
@@ -76,9 +77,9 @@ public final class ModLootProvider implements DataProvider {
                 var breakKey = bush.getLootTable().orElseThrow().identifier();
                 var harvestKey = bush.harvestLootTable().identifier();
                 writes.add(DataProvider.saveStable(cache, registries, LootTable.DIRECT_CODEC,
-                        berryLoot(registries, entry, false), paths.json(breakKey)));
+                        berryLoot(registries, definition, false), paths.json(breakKey)));
                 writes.add(DataProvider.saveStable(cache, registries, LootTable.DIRECT_CODEC,
-                        berryLoot(registries, entry, true), paths.json(harvestKey)));
+                        berryLoot(registries, definition, true), paths.json(harvestKey)));
             }
             for (var definition : content.vineDefinitions()) {
                 var entry = definition.entry();
@@ -111,6 +112,13 @@ public final class ModLootProvider implements DataProvider {
                                 .when(ExplosionCondition.survivesExplosion()));
                 writes.add(DataProvider.saveStable(cache, registries, LootTable.DIRECT_CODEC,
                         table.build(), paths.json(sapling.getLootTable().orElseThrow().identifier())));
+                definition.harvestLoot().ifPresent(factory -> {
+                    var leaves = entry.fruitLeaves().get();
+                    var harvest = factory.create(new FruitTreeHarvestLootContext(registries, leaves, entry.fruit().get()))
+                            .setParamSet(LootContextParamSets.BLOCK_INTERACT).build();
+                    writes.add(DataProvider.saveStable(cache, registries, LootTable.DIRECT_CODEC, harvest,
+                            paths.json(leaves.harvestLootTable().orElseThrow().identifier())));
+                });
             }
             return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
         });
@@ -129,23 +137,30 @@ public final class ModLootProvider implements DataProvider {
                 .withPool(LootPool.lootPool().add(LootItem.lootTableItem(berry))).build();
     }
 
-    private static LootTable berryLoot(HolderLookup.Provider registries, BerryBushEntry entry, boolean harvest) {
+    private static LootTable berryLoot(HolderLookup.Provider registries,
+            ContentRegistry.BerryBushDefinition definition, boolean harvest) {
         var table = LootTable.lootTable().setParamSet(
                 harvest ? LootContextParamSets.BLOCK_INTERACT : LootContextParamSets.BLOCK);
         var blocks = registries.lookupOrThrow(Registries.BLOCK);
+        var entry = definition.entry();
         var bush = entry.block().get();
         var berry = entry.berry().get();
+        var produce = definition.produce().<Item>map(Supplier::get).orElse(berry);
         for (int age = 2; age <= SweetBerryBushBlock.MAX_AGE; age++) {
+            var fruiting = MatchBlock.blockMatches(blocks, bush,
+                    StatePropertiesPredicate.Builder.properties().hasProperty(SweetBerryBushBlock.AGE, age));
             var pool = LootPool.lootPool()
-                    .when(MatchBlock.blockMatches(blocks, bush,
-                            StatePropertiesPredicate.Builder.properties().hasProperty(SweetBerryBushBlock.AGE, age)))
-                    .add(LootItem.lootTableItem(berry))
+                    .when(fruiting)
+                    .add(LootItem.lootTableItem(produce))
                     .apply(SetItemCountFunction.setCount(ContextIntProviders.between(age - 1, age)));
             if (!harvest) {
                 pool.apply(ApplyBonusCount.addUniformBonusCount(
                         registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE)));
             }
             table.withPool(pool);
+            if (definition.produce().isPresent()) {
+                table.withPool(LootPool.lootPool().when(fruiting).add(LootItem.lootTableItem(berry)));
+            }
         }
         if (!harvest) {
             table.apply(ApplyExplosionDecay.explosionDecay());

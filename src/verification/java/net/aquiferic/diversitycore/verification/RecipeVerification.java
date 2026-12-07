@@ -9,13 +9,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.aquiferic.diversitycore.api.recipe.RecipeRegistry;
+import net.aquiferic.diversitycore.api.recipe.RecipeTypeEntry;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
 import net.aquiferic.diversitycore.datagen.ModRecipeProvider;
 import net.aquiferic.diversitycore.util.QS;
+import net.aquiferic.diversitycore.util.RecipeUtil;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.advancements.triggers.ImpossibleTrigger;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
@@ -23,22 +26,35 @@ import net.minecraft.data.DataProvider;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
 
 /** Contract and on-disk codec checks in the existing isolated server-data run. */
 public final class RecipeVerification {
     private static final String NS = "diversitycore_verification";
+    private static RecipeTypeEntry<NativeRecipe> nativeType;
     private RecipeVerification() {}
 
     public static void register(IEventBus bus, ContentRegistry content) {
         declarations();
         var recipes = new RecipeRegistry(NS);
+        nativeType = recipes.registerType("native_fixture", () ->
+            new RecipeSerializer<>(SingleItemRecipe.simpleMapCodec(NativeRecipe::new),
+                SingleItemRecipe.simpleStreamCodec(NativeRecipe::new)), false);
         var deferred = content.itemDefinitions().getFirst().holder();
         require(!deferred.isBound(), "Fixture must exercise an unbound item reference");
         recipes.shaped("recipe_shaped", deferred).pattern("IS", " S")
@@ -60,9 +76,28 @@ public final class RecipeVerification {
         recipes.shapeless("recipe_disabled", Items.FLINT).requires(Items.GRAVEL).noAdvancement().register();
         recipes.shapeless("recipe_custom", Items.FLINT).requires(customIngredient()).unlockedBy("custom", impossible()).register();
         recipes.shapeless("recipe_custom_disabled", Items.FLINT).requires(customIngredient()).noAdvancement().register();
+        recipes.custom("native/plain", nativeType, output -> {
+            var mushrooms = RecipeUtil.ingredient(output, "#minecraft:mushrooms", 2);
+            require(mushrooms.count() == 2 && mushrooms.ingredient().getValues().unwrapKey().orElseThrow().equals(ItemTags.MUSHROOMS),
+                "A sized ingredient preserves its tag");
+            var water = RecipeUtil.fluid(output, "#minecraft:water", 1000);
+            require(water.amount() == 1000
+                    && ((SimpleFluidIngredient) water.ingredient()).fluidSet().unwrapKey().orElseThrow().equals(FluidTags.WATER),
+                "A sized fluid ingredient preserves its tag");
+            var components = DataComponentPatch.builder().set(DataComponents.DAMAGE, 1).build();
+            require(RecipeUtil.item(Items.DIAMOND_AXE, 1, components).components().equals(components),
+                "Result templates can include components before item stacks are available");
+            return new NativeRecipe(new Recipe.CommonInfo(false), mushrooms.ingredient(), RecipeUtil.item(output, "minecraft:flint", 2));
+        }).register();
+        recipes.custom("native/unlocked", nativeType, output -> nativeRecipe())
+            .category(RecipeCategory.TOOLS).unlockedBy("custom", impossible()).register();
         require(!deferred.isBound(), "Declaring a recipe must not resolve deferred items");
-        recipes.freeze();
+        recipes.register(bus);
         bus.addListener((GatherDataEvent.Server event) -> gather(event, recipes));
+    }
+
+    private static NativeRecipe nativeRecipe() {
+        return new NativeRecipe(new Recipe.CommonInfo(false), Ingredient.of(Items.STONE), new ItemStackTemplate(Items.FLINT));
     }
 
     private static net.minecraft.advancements.triggers.Criterion<?> impossible() {
@@ -84,7 +119,12 @@ public final class RecipeVerification {
         expect(IllegalStateException.class, () -> single.count(2));
         expect(IllegalStateException.class, () -> single.noAdvancement());
         expect(IllegalArgumentException.class, () -> recipes.smelting("single", Items.FLINT).input(Items.GRAVEL).register());
+        var type = recipes.<NativeRecipe>registerType("native", () -> { throw new AssertionError("Early serializer resolution"); }, false);
+        expect(IllegalArgumentException.class, () -> recipes.custom("single", type, output -> nativeRecipe()).register());
         require(recipes.size() == 1, "Cross-type ID conflicts must not add a recipe");
+        var custom = recipes.custom("custom", type, output -> { throw new AssertionError("Early factory invocation"); });
+        custom.register();
+        expect(IllegalStateException.class, custom::register);
         expect(IllegalArgumentException.class, () -> recipes.shaped("bad", Items.STICK).pattern("AA", "A"));
         expect(IllegalArgumentException.class, () -> recipes.shaped("bad", Items.STICK).pattern("AAAA"));
         expect(IllegalArgumentException.class, () -> recipes.shaped("bad", Items.STICK).pattern("A", "A", "A", "A"));
@@ -203,6 +243,17 @@ public final class RecipeVerification {
                 Recipe.DIRECT_CODEC.parse(ops, json(data.resolve("recipe/recipe_" + name + ".json"))).getOrThrow();
             }
             Recipe.DIRECT_CODEC.parse(ops, json(data.resolve("recipe/recipe_custom.json"))).getOrThrow();
+            for (String name : List.of("plain", "unlocked")) {
+                var def = json(data.resolve("recipe/native/" + name + ".json"));
+                require(def.get("type").getAsString().equals(NS + ":native_fixture"), "Custom type uses its native serializer");
+                require(Recipe.DIRECT_CODEC.parse(ops, def).getOrThrow() instanceof NativeRecipe, "Native recipe codec round trip");
+            }
+            var custom = json(data.resolve("recipe/native/plain.json"));
+            require(custom.get("ingredient").getAsString().equals("#minecraft:mushrooms"), "Datagen writes the ingredient tag");
+            require(custom.getAsJsonObject("result").get("count").getAsInt() == 2, "Datagen writes the result count");
+            require(!Files.exists(data.resolve("advancement/recipes/misc/native/plain.json")), "Custom recipes default to no advancement");
+            var customUnlock = json(data.resolve("advancement/recipes/tools/native/unlocked.json"));
+            require(customUnlock.getAsJsonObject("criteria").has("custom"), "Explicit advancement for a custom recipe");
             try (var files = Files.walk(data.resolve("advancement"))) {
                 for (var file : files.filter(p -> p.toString().endsWith(".json")).toList()) Advancement.CODEC.parse(ops, json(file)).getOrThrow();
             }
@@ -211,6 +262,14 @@ public final class RecipeVerification {
             throw new IllegalStateException("Recipe file verification failed", error);
         }
     }
+    private static final class NativeRecipe extends SingleItemRecipe {
+        NativeRecipe(Recipe.CommonInfo info, Ingredient input, ItemStackTemplate result) { super(info, input, result); }
+        @Override public String group() { return ""; }
+        @Override public RecipeType<NativeRecipe> getType() { return nativeType.type().get(); }
+        @Override public RecipeSerializer<NativeRecipe> getSerializer() { return nativeType.serializer().get(); }
+        @Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.STONECUTTER; }
+    }
+
     private static JsonObject json(Path path) throws java.io.IOException {
         return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
     }

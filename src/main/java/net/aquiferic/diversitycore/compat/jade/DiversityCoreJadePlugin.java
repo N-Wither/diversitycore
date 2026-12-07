@@ -2,6 +2,7 @@ package net.aquiferic.diversitycore.compat.jade;
 
 import net.minecraft.world.level.block.Block;
 import net.aquiferic.diversitycore.content.block.CropPlantBlock;
+import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
@@ -14,6 +15,8 @@ public final class DiversityCoreJadePlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(EnergyBarServerProvider.INSTANCE, Block.class);
+        registration.registerProgress(MachineProgressProvider.INSTANCE, MachineBlockEntity.class);
+        MachineContentsProvider.register(registration);
     }
 
     @Override
@@ -21,5 +24,7 @@ public final class DiversityCoreJadePlugin implements IWailaPlugin {
         registration.addConfig(EnergyBarServerProvider.UID, ConfigIcon.none(), EnergyBarMode.TRUE);
         registration.registerBlockComponent(EnergyBarComponentProvider.INSTANCE, Block.class);
         registration.registerBlockComponent(CropProgressComponentProvider.INSTANCE, CropPlantBlock.class);
+        registration.registerProgressClient(MachineProgressProvider.Client.INSTANCE);
+        MachineContentsProvider.registerClient(registration);
     }
 }

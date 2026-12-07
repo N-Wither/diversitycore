@@ -5,7 +5,7 @@ A mod to accelerate my mod developing.
 ## Features
 
 - [Command registration API](docs/commands.md): Brigadier command declarations with aliases and permissions
-- [Item/block registration API](docs/registry.md): [KubeJS](https://kubejs.com)-style fluent declarations with generated models, translations, tags and loot
+- [Item, block and fluid registration API](docs/registry.md) with [KubeJS](https://kubejs.com)-style declarations and data generation
 - [Item tooltip API](docs/tooltips.md) for adding text by item ID, with keyboard controls and item component values
 - [Recipe API](docs/recipes.md): fluent crafting, cooking, stonecutting and smithing declarations with generated unlock advancements
 - [Machine and recipe viewer APIs](docs/machines.md) with a fuel generator and optional JEI integration
@@ -22,5 +22,7 @@ Feel free to create issues and pull requests. If you want to translate this mod 
 Code by [Codex](https://chatgpt.com).
 
 Wrench texture by [Glionox](https://glionox.itch.io/items16).
+
+Fluid texture taken from [KubeJs](https://github.com/kube-mods/kubejs).
 
 Power bank texture by me.

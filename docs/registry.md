@@ -1,6 +1,4 @@
-# 物品/方块注册 API
-
-通过 `net.aquiferic.diversitycore.api.registry.ContentRegistry` 在 Java 中链式声明物品、方块及其资源信息。声明提交后返回 NeoForge 延迟引用，实际游戏对象在注册事件中创建；模型、翻译、标签和掉落表由 datagen 生成。
+# 物品、方块与流体注册 API
 
 ## 在本项目中使用
 
@@ -49,6 +47,32 @@ public static final DeferredBlock<Block> COPPER_CASING =
 ```
 
 示例只声明普通物品和方块，不会自动赋予工具行为或机器逻辑。需自行提供对应 PNG。执行 `.\gradlew.bat runData` 将资源生成到 `src/generated/resources`。
+
+## 注册流体
+
+在模组构造期间声明流体，然后用 `CONTENT.register(modBus)` 绑定到模组事件总线。
+
+```java
+var oil = CONTENT.fluids().createThick("oil")
+    .tint(0x47301F)
+    .displayName("Crude Oil")
+    .displayName("zh_cn", "原油")
+    .bucketDisplayName("en_us", "Crude Oil Bucket")
+    .bucketDisplayName("zh_cn", "原油桶")
+    .type(p -> p.density(900).viscosity(4000))
+    .register();
+```
+
+在 `example` 命名空间中，此声明注册 `example:oil` 源流体、`example:flowing_oil` 流动流体、`example:oil` 流体类型、`example:oil` 液体方块和 `example:oil_bucket` 桶物品。返回的 `FluidEntry` 提供这些对象的延迟引用。注册事件完成后，可以用 `oil.source().get()` 创建 `FluidStack`。桶也会出现在 `CONTENT.creativeItems()` 中。
+
+- `create()` 和 `createThin()` 使用内置稀流体材质。 `createThick()` 使用内置稠流体材质，流动更慢、铺展距离更短。
+- `stillTexture()` 和 `flowingTexture()` 接受材质 ID，例如 `example:block/fluid/oil_still`。 `tint()` 接受 RGB，`tintArgb()` 可指定透明度。默认桶模型使用相同的流体色调，`bucketTexture()` 可指定自定义桶贴图。
+- 用 `tickRate()`、`slopeFindDistance()` 和 `levelDecreasePerBlock()` 调整流动，用 `type()` 配置 NeoForge 的流体属性，例如密度、黏度、亮度和声音。
+- 用 `noBucket()` 或 `noBlock()` 单独省略对应注册项。只用于储罐等容器的流体可以同时调用两者。
+
+下游模组可使用本文后面的 `ModModelProvider` 和 `ModLanguageProvider` 生成桶模型、液体方块模型和翻译。
+
+通过 `net.aquiferic.diversitycore.api.registry.ContentRegistry` 在 Java 中链式声明物品、方块及其资源信息。声明提交后返回 NeoForge 延迟引用，实际游戏对象在注册事件中创建；模型、翻译、标签和掉落表由 datagen 生成。
 
 ## ID 与注册生命周期
 

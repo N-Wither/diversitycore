@@ -3,6 +3,7 @@ package net.aquiferic.diversitycore.content.menu;
 import java.util.function.LongSupplier;
 import net.aquiferic.diversitycore.api.machine.MachineDefinition;
 import net.aquiferic.diversitycore.api.machine.MachineStats;
+import net.aquiferic.diversitycore.api.machine.RedstoneMode;
 import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import net.aquiferic.diversitycore.registry.ModMenus;
@@ -26,6 +27,11 @@ public final class MachineMenu extends AbstractContainerMenu {
     private final SyncedLong burnTicks;
     private final DataSlot progress;
     private final boolean energyEnabled;
+    private final MachineDefinition definition;
+    private final @Nullable MachineBlockEntity machine;
+    private final DataSlot redstoneMode;
+    private final DataSlot enabled;
+    private boolean redstoneTab;
 
     public MachineMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(id, inventory, definitionFrom(buffer), null);
@@ -37,6 +43,8 @@ public final class MachineMenu extends AbstractContainerMenu {
 
     private MachineMenu(int id, Inventory inventory, MachineDefinition definition, @Nullable MachineBlockEntity machine) {
         super(ModMenus.MACHINE.get(), id);
+        this.definition = definition;
+        this.machine = machine;
         machineSlots = definition.slots().size();
         energyEnabled = definition.acceptsEnergy() || definition.suppliesEnergy()
             || definition.baseStats().get(MachineStats.CAPACITY) > 0;
@@ -52,6 +60,7 @@ public final class MachineMenu extends AbstractContainerMenu {
             var slot = definition.slots().get(i);
             addSlot(new Slot(container, i, x, y) {
                 @Override public boolean mayPlace(ItemStack stack) { return slot.accepts(stack); }
+                @Override public boolean isActive() { return !redstoneTab; }
             });
         }
         addStandardInventorySlots(inventory, 8, 84);
@@ -61,6 +70,16 @@ public final class MachineMenu extends AbstractContainerMenu {
         progress = addDataSlot(new DataSlot() {
             private int value;
             @Override public int get() { return machine == null ? value : machine.progress(); }
+            @Override public void set(int next) { value = next; }
+        });
+        redstoneMode = addDataSlot(new DataSlot() {
+            private int value = RedstoneMode.LOW_SIGNAL.ordinal();
+            @Override public int get() { return machine == null ? value : machine.redstoneMode().ordinal(); }
+            @Override public void set(int next) { value = next; }
+        });
+        enabled = addDataSlot(new DataSlot() {
+            private int value = 1;
+            @Override public int get() { return machine == null ? value : machine.isEnabled() ? 1 : 0; }
             @Override public void set(int next) { value = next; }
         });
     }
@@ -77,6 +96,26 @@ public final class MachineMenu extends AbstractContainerMenu {
     public long energyCapacity() { return capacity.get(); }
     public int progress() { return progress.get(); }
     public int remainingBurnTicks() { return (int) burnTicks.get(); }
+    public boolean isEnabled() { return enabled.get() != 0; }
+    public boolean redstoneControl() { return definition.redstoneControl(); }
+    public RedstoneMode redstoneMode() { return RedstoneMode.values()[redstoneMode.get()]; }
+    public ItemStack mainTabIcon() {
+        var icon = definition.mainTabIcon();
+        return icon == null ? ItemStack.EMPTY : icon.get();
+    }
+
+    public boolean redstoneTab() { return redstoneTab; }
+    public void setRedstoneTab(boolean open) { redstoneTab = open && redstoneControl(); }
+
+    @Override
+    public boolean clickMenuButton(Player player, int buttonId) {
+        var modes = RedstoneMode.values();
+        if (machine == null || !redstoneControl() || !stillValid(player) || buttonId < 0 || buttonId >= modes.length) {
+            return false;
+        }
+        machine.setRedstoneMode(modes[buttonId]);
+        return true;
+    }
 
     @Override public boolean stillValid(Player player) { return container.stillValid(player); }
 

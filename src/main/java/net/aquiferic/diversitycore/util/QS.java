@@ -4,6 +4,7 @@ import net.aquiferic.diversitycore.api.registry.TagValidator;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.block.Block;
@@ -65,5 +66,10 @@ public final class QS {
     /** Creates a CookingFuel component. */
     public static CookingFuel cf(int time) {
         return new CookingFuel(new ResolvableInt.Constant(time), ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER));
+    }
+
+    /** Creates a FoodProperties instance. */
+    public static FoodProperties fp(int nutrition, double saturationModifier) {
+        return new FoodProperties.Builder().nutrition(nutrition).saturationModifier((float) saturationModifier).build();
     }
 }

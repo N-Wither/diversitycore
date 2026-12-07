@@ -22,12 +22,16 @@ public abstract class ContentBuilder<S extends ContentBuilder<S>> {
     protected abstract S self();
 
     public final S displayName(String locale, String name) {
+        putDisplayName(names, locale, name);
+        return self();
+    }
+
+    final void putDisplayName(Map<String, String> target, String locale, String name) {
         ensureMutable();
         if (!Objects.requireNonNull(locale).matches("[a-z]{2}_[a-z]{2}") || Objects.requireNonNull(name).isBlank()) {
             throw new IllegalArgumentException("Expected a locale such as en_us and a non-blank display name");
         }
-        names.put(locale, name);
-        return self();
+        target.put(locale, name);
     }
 
     /** Using default locale "en_us". */

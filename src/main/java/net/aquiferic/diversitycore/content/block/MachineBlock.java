@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-public final class MachineBlock extends BaseEntityBlock {
+public class MachineBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<MachineStatus> STATUS = EnumProperty.create("status", MachineStatus.class);
     private final Supplier<MachineEntry> entry;

@@ -3,6 +3,7 @@ package net.aquiferic.diversitycore.api.registry;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.aquiferic.diversitycore.api.loot.FruitTreeHarvestLootFactory;
 import net.minecraft.data.worldgen.features.TreeFeatures;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -10,14 +11,20 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.featuresize.FeatureSize;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
 
 /** Declares a sapling, fruit, and four-stage fruiting leaves. */
 public final class FruitTreeBuilder extends ContentBuilder<FruitTreeBuilder> {
     final ItemBuilder<Item> fruit;
-    Block trunk;
-    LeavesBlock leaves;
+    Supplier<? extends Block> trunk;
+    Supplier<? extends LeavesBlock> leaves;
     Identifier overlay;
     ResourceKey<Feature> shape = TreeFeatures.OAK;
+    FruitTreeShape customShape;
+    FruitPlacement placement = FruitPlacement.SURFACE_RANDOM;
+    FruitTreeHarvestLootFactory harvestLoot;
     Supplier<? extends Item> existingFruit;
     private boolean fruitConfigured;
 
@@ -33,6 +40,11 @@ public final class FruitTreeBuilder extends ContentBuilder<FruitTreeBuilder> {
     }
 
     public FruitTreeBuilder trunk(Block block) {
+        Objects.requireNonNull(block);
+        return trunk(() -> block);
+    }
+
+    public FruitTreeBuilder trunk(Supplier<? extends Block> block) {
         ensureMutable();
         trunk = Objects.requireNonNull(block);
         return this;
@@ -43,7 +55,12 @@ public final class FruitTreeBuilder extends ContentBuilder<FruitTreeBuilder> {
         if (!(block instanceof LeavesBlock leafBlock)) {
             throw new IllegalArgumentException("Fruit tree leaves must be a LeavesBlock: " + block);
         }
-        leaves = leafBlock;
+        return leaves(() -> leafBlock);
+    }
+
+    public FruitTreeBuilder leaves(Supplier<? extends LeavesBlock> block) {
+        ensureMutable();
+        leaves = Objects.requireNonNull(block);
         return this;
     }
 
@@ -61,6 +78,28 @@ public final class FruitTreeBuilder extends ContentBuilder<FruitTreeBuilder> {
     public FruitTreeBuilder shapeFrom(ResourceKey<Feature> feature) {
         ensureMutable();
         shape = Objects.requireNonNull(feature);
+        customShape = null;
+        return this;
+    }
+
+    /** Specifies a shape directly, using the standard oak soil and vine rules. */
+    public FruitTreeBuilder shape(TrunkPlacer trunk, FoliagePlacer foliage, FeatureSize space) {
+        ensureMutable();
+        customShape = new FruitTreeShape(trunk, foliage, space);
+        shape = TreeFeatures.OAK;
+        return this;
+    }
+
+    public FruitTreeBuilder fruitPlacement(FruitPlacement placement) {
+        ensureMutable();
+        this.placement = Objects.requireNonNull(placement);
+        return this;
+    }
+
+    /** Overrides the drops from right-clicking ripe leaves. */
+    public FruitTreeBuilder harvestLoot(FruitTreeHarvestLootFactory factory) {
+        ensureMutable();
+        harvestLoot = Objects.requireNonNull(factory);
         return this;
     }
 
