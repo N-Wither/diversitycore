@@ -42,5 +42,6 @@ public final class ModDataGenerators {
         event.addProvider(new ModLootProvider(output, content, event.getReloadableLookupProvider()));
         event.addProvider(new ModItemTagsProvider(output, content, event.getWorldLookupProvider()));
         event.addProvider(new ModBlockTagsProvider(output, content, event.getWorldLookupProvider()));
+        event.addProvider(new ModFluidTagsProvider(output, content, event.getWorldLookupProvider()));
     }
 }

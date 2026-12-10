@@ -276,6 +276,8 @@ tasks.register('verifyContentApi') {
         verifyTag('c', 'block', 'verification/direct',
                 ['minecraft:stone', [id: 'absent_mod:external_block', required: false],
                  '#minecraft:logs', [id: '#absent_mod:external_blocks', required: false]])
+        verifyTag('c', 'fluid', 'verification/virtual_fluid',
+                ['diversitycore_verification:virtual_fluid', 'diversitycore_verification:flowing_virtual_fluid'])
         assert !new File(dataDirectory, 'diversitycore_verification/tags/block/item_only.json').exists()
         assert !new File(dataDirectory, 'diversitycore_verification/tags/item/block_only.json').exists()
     }

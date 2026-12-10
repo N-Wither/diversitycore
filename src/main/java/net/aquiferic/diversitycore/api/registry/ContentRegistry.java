@@ -289,7 +289,7 @@ public final class ContentRegistry {
         var entry = new FluidEntry(type, source, flowing, block, bucket);
         fluidDefinitions.add(new FluidDefinition(entry, builder.texture, builder.flowingTexture,
                 builder.tint, Optional.ofNullable(builder.bucketTexture), Map.copyOf(builder.names),
-                builder.hasBucket ? Map.copyOf(builder.bucketNames) : Map.of()));
+                builder.hasBucket ? Map.copyOf(builder.bucketNames) : Map.of(), Set.copyOf(builder.tags)));
         return entry;
     }
 
@@ -566,7 +566,12 @@ public final class ContentRegistry {
     }
 
     public record FluidDefinition(FluidEntry entry, Identifier stillTexture, Identifier flowingTexture,
-            int tint, Optional<Identifier> bucketTexture, Map<String, String> names, Map<String, String> bucketNames) {
+            int tint, Optional<Identifier> bucketTexture, Map<String, String> names, Map<String, String> bucketNames,
+            Set<TagKey<Fluid>> tags) {
+        public FluidDefinition(FluidEntry entry, Identifier stillTexture, Identifier flowingTexture, int tint,
+                Optional<Identifier> bucketTexture, Map<String, String> names, Map<String, String> bucketNames) {
+            this(entry, stillTexture, flowingTexture, tint, bucketTexture, names, bucketNames, Set.of());
+        }
     }
 
     public record ItemDefinition(DeferredItem<? extends Item> holder, Identifier texture,

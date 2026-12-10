@@ -116,6 +116,12 @@ RECIPES.smithingTrim("sentry_trim", TrimPatterns.SENTRY)
 
 两类锻造都要求提供模板、基底和添加物。纹饰入口接收 `ResourceKey<TrimPattern>`，按原生规则修改输入装备，没有固定产物和数量设置。锻造配方不提供原生类型不支持的 `group`。
 
+## 数据包加载条件
+
+在任意配方声明上调用 `.requiresMod("examplemod")`，可让 NeoForge 仅在指定模组已加载时读取生成的配方和解锁进度。也可以用 `.when(condition)` 添加其他 NeoForge 加载条件。多次添加的条件必须全部满足。
+
+条件在游戏加载数据包时检查。运行 datagen 时，配方仍需要能构造并编码所引用的物品和序列化器。仅从可选模组获得序列化器的配方可以直接写成带 `neoforge:conditions` 的资源 JSON。
+
 ## 配方书解锁
 
 默认分类为 `RecipeCategory.MISC`。默认自动为原料生成持有条件，玩家拥有任意一种原料即可解锁；原料包含标签或普通多选 `Ingredient` 时，持有其中任意一种匹配物品即可。生成的进度采用原生 OR 语义，也包含原生的配方已解锁条件。

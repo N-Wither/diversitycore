@@ -19,6 +19,7 @@ public final class ModRegistries {
         // Load declaration classes explicitly before binding the registries to the event bus.
         ModItems.init();
         ModBlocks.init();
+        ModFluids.register(bus);
         ModCreativeTabs.init();
         ModRecipes.init();
         RECIPES.register(bus);

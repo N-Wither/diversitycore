@@ -1,5 +1,6 @@
 package net.aquiferic.diversitycore.api.recipe;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import org.jspecify.annotations.Nullable;
 
 /** Common submission lifecycle and recipe-book unlocking. Builders are single-use. */
@@ -37,6 +39,7 @@ public abstract class RecipeDeclaration<S extends RecipeDeclaration<S>> {
     final Identifier id;
     RecipeCategory category = RecipeCategory.MISC;
     private final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
+    private final List<ICondition> conditions = new ArrayList<>();
     private boolean noAdvancement;
     private boolean submitted;
 
@@ -80,6 +83,18 @@ public abstract class RecipeDeclaration<S extends RecipeDeclaration<S>> {
         if (!criteria.isEmpty()) throw invalid("noAdvancement conflicts with unlockedBy");
         noAdvancement = true;
         return self();
+    }
+
+    /** Adds a NeoForge condition that will be evaluated when the generated data pack is loaded. */
+    public final S when(ICondition condition) {
+        mutable();
+        conditions.add(Objects.requireNonNull(condition, "condition"));
+        return self();
+    }
+
+    /** Requires the named mod when loading the generated recipe and its advancement. */
+    public final S requiresMod(String modId) {
+        return when(new ModLoadedCondition(Objects.requireNonNull(modId, "modId")));
     }
 
     public final void register() {
@@ -132,16 +147,17 @@ public abstract class RecipeDeclaration<S extends RecipeDeclaration<S>> {
     }
 
     final RecipeOutput output(RecipeOutput delegate) {
-        if (!noAdvancement) return delegate;
+        var destination = conditions.isEmpty() ? delegate : delegate.withConditions(conditions.toArray(ICondition[]::new));
+        if (!noAdvancement) return destination;
         return new RecipeOutput() {
             @Override public void accept(ResourceKey<Recipe<?>> key, Recipe<?> recipe, AdvancementHolder advancement, ICondition... conditions) {
-                delegate.accept(key, recipe, null, conditions);
+                destination.accept(key, recipe, null, conditions);
             }
-            @Override public Advancement.Builder advancement() { return delegate.advancement(); }
-            @Override public <T> HolderGetter<T> lookup(ResourceKey<? extends Registry<? extends T>> key) { return delegate.lookup(key); }
+            @Override public Advancement.Builder advancement() { return destination.advancement(); }
+            @Override public <T> HolderGetter<T> lookup(ResourceKey<? extends Registry<? extends T>> key) { return destination.lookup(key); }
             @SuppressWarnings("deprecation")
             @Override public <T> Stream<Holder.Reference<T>> listContextElements(ResourceKey<? extends Registry<? extends T>> key) {
-                return delegate.listContextElements(key);
+                return destination.listContextElements(key);
             }
         };
     }

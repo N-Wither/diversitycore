@@ -28,6 +28,6 @@ public final class CustomRecipeDeclaration<T extends Recipe<?>> extends RecipeDe
         if (recipe.getType() != definition.type().get() || recipe.getSerializer() != definition.serializer().get()) {
             throw invalid("Expected recipe type and serializer " + definition.type().getId());
         }
-        output.accept(key(), recipe, explicitAdvancement(output));
+        output(output).accept(key(), recipe, explicitAdvancement(output));
     }
 }

@@ -20,6 +20,8 @@
   "gui.diversitycore.machine.mode.low_signal": "低信号启用（0–6）",
   "gui.diversitycore.machine.redstone": "红石控制",
   "gui.diversitycore.remaining_burn_time": "剩余燃烧时间：%s 刻",
+  "gui.diversitycore.fluid_tank.empty": "空",
+  "gui.diversitycore.fluid_tank.amount": "%s mB",
   "recipe.diversitycore.fuel_generator": "燃料发电",
   "recipe.diversitycore.fuel_generator.duration": "燃烧时长：%s 刻",
   "recipe.diversitycore.fuel_generator.power": "基础发电功率：%s FE/t",

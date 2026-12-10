@@ -8,6 +8,7 @@ import net.aquiferic.diversitycore.datagen.ModLootProvider;
 import net.aquiferic.diversitycore.datagen.ModItemTagsProvider;
 import net.aquiferic.diversitycore.datagen.ModBlockTagsProvider;
 import net.aquiferic.diversitycore.datagen.ModFruitTreeProvider;
+import net.aquiferic.diversitycore.datagen.ModFluidTagsProvider;
 import net.aquiferic.diversitycore.util.QS;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -45,7 +46,9 @@ public final class ContentRegistryVerification {
         fluidConflictsDoNotPartiallyRegister();
         oil = registered.fluids().createThick("oil").tint(0x47301F).displayName("Oil")
                 .bucketDisplayName("en_us", "Oil Bucket").type(p -> p.lightLevel(7)).register();
-        virtualFluid = registered.fluids().create("virtual_fluid").noBlock().noBucket().register();
+        var fluidTag = TagKey.create(Registries.FLUID, Identifier.parse("c:verification/virtual_fluid"));
+        virtualFluid = registered.fluids().create("virtual_fluid").noBlock().noBucket()
+                .tag("c:verification/virtual_fluid").tag(fluidTag).register();
         require(!oil.source().isBound() && !oil.flowing().isBound(), "Fluids must stay deferred");
         registered.items().create("custom_item", properties -> {
             factoryCalls.incrementAndGet();
@@ -123,6 +126,7 @@ public final class ContentRegistryVerification {
         event.addProvider(new ModLootProvider(event.getGenerator().getPackOutput(), registered, event.getReloadableLookupProvider()));
         event.addProvider(new ModItemTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         event.addProvider(new ModBlockTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
+        event.addProvider(new ModFluidTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         event.addProvider(new ModFruitTreeProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         System.out.println("Content API verification passed (dedicated server)");
     }
@@ -131,9 +135,11 @@ public final class ContentRegistryVerification {
         var content = new ContentRegistry("fluid_contracts");
         content.items().create("oil_bucket").register();
         var oil = content.fluids().create("oil");
+        expect(IllegalArgumentException.class, () -> oil.tag("c:../oil"));
         expect(IllegalArgumentException.class, oil::register);
         require(content.fluidDefinitions().isEmpty(), "Bucket collisions must leave the fluid unregistered");
         oil.noBucket().register();
+        expect(IllegalStateException.class, () -> oil.tag("c:oil"));
         expect(IllegalStateException.class, oil::register);
         expect(IllegalArgumentException.class, () -> content.fluids().create("flowing_oil").register());
     }

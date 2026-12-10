@@ -73,10 +73,12 @@ public final class ModModelProvider extends ModelProvider {
                     items.generateFlatItem(holder.get(), definition.bucketTexture().orElseThrow(), ModelTemplates.FLAT_ITEM);
                     return;
                 }
+                // The liquid mask fits inside the bucket opening. Repainting the bucket with
+                // a cover mask distorts its outline in the 26.3 item renderer.
                 var textures = new DynamicFluidContainerModel.Textures(Optional.empty(),
                         Optional.of(new Material(Identifier.withDefaultNamespace("item/bucket"))),
                         Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid"))),
-                        Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid_cover"))));
+                        Optional.empty());
                 items.itemModelOutput.accept(holder.get(),
                         new DynamicFluidContainerModel.Unbaked(textures, entry.source().get(), true, true, true));
             });

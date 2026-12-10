@@ -55,6 +55,7 @@ public static final DeferredBlock<Block> COPPER_CASING =
 ```java
 var oil = CONTENT.fluids().createThick("oil")
     .tint(0x47301F)
+    .tag("c:oil")
     .displayName("Crude Oil")
     .displayName("zh_cn", "原油")
     .bucketDisplayName("en_us", "Crude Oil Bucket")
@@ -68,7 +69,27 @@ var oil = CONTENT.fluids().createThick("oil")
 - `create()` 和 `createThin()` 使用内置稀流体材质。 `createThick()` 使用内置稠流体材质，流动更慢、铺展距离更短。
 - `stillTexture()` 和 `flowingTexture()` 接受材质 ID，例如 `example:block/fluid/oil_still`。 `tint()` 接受 RGB，`tintArgb()` 可指定透明度。默认桶模型使用相同的流体色调，`bucketTexture()` 可指定自定义桶贴图。
 - 用 `tickRate()`、`slopeFindDistance()` 和 `levelDecreasePerBlock()` 调整流动，用 `type()` 配置 NeoForge 的流体属性，例如密度、黏度、亮度和声音。
+- `.tag("c:oil")` 或 `.tag(TagKey<Fluid>)` 会把源流体和流动流体加入同一个流体标签。使用 `ModFluidTagsProvider` 生成 `data/<命名空间>/tags/fluid/` 下的资源。
 - 用 `noBucket()` 或 `noBlock()` 单独省略对应注册项。只用于储罐等容器的流体可以同时调用两者。
+
+### 将普通物品关联到定量流体
+
+在模组构造时添加以下监听器。`emptyOilBottle` 和 `oilBottle` 是通过普通物品注册得到的延迟引用，`oil` 是上例的 `FluidEntry`。
+
+```java
+import net.aquiferic.diversitycore.api.fluid.FixedFluidContainers;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+
+modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+    FixedFluidContainers.register(emptyOilBottle.get(), oilBottle.get(),
+        oil.source().get(), 250)));
+```
+
+使用 Core 流体槽交互逻辑的菜单会把满油瓶换成空瓶并倒入 250 mB 植物油，也会从槽中取出 250 mB 植物油并把空瓶换成满瓶。槽内液量或剩余容量不足时，交换会回滚。此关联适用于 Core 的流体槽交互，物品本身无需实现 NeoForge Capability。
+
+流体容器方块可以在 `useItemOn` 中返回 `FluidTankInteraction.useHeldContainer(player, hand, pos, allowsFilling, tanks...)`，让玩家直接拿容器右键灌装或倒入。传入多个储罐时按顺序尝试；只允许取出的方块将 `allowsFilling` 设为 `false`。
+
+同一种空瓶可以为不同流体对应不同满瓶。关联使用物品默认堆叠和流体默认组件，避免装取额外带有数据组件的流体时丢失这些数据。
 
 下游模组可使用本文后面的 `ModModelProvider` 和 `ModLanguageProvider` 生成桶模型、液体方块模型和翻译。
 

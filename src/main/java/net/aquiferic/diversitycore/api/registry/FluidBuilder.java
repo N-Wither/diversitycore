@@ -1,11 +1,17 @@
 package net.aquiferic.diversitycore.api.registry;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -13,6 +19,7 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
     Identifier flowingTexture;
     Identifier bucketTexture;
     final Map<String, String> bucketNames = new LinkedHashMap<>();
+    final Set<TagKey<Fluid>> tags = new LinkedHashSet<>();
     int tint = 0xFFFFFFFF;
     int tickRate = 5;
     int slopeFindDistance = 4;
@@ -21,6 +28,7 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
     boolean hasBucket = true;
     private final boolean thick;
     Consumer<FluidType.Properties> typeProperties = properties -> {};
+    private Function<FluidType.Properties, FluidType> typeFactory = FluidType::new;
 
     FluidBuilder(ContentRegistry registry, Identifier id, boolean thick) {
         super(registry, id, "block/fluid");
@@ -51,6 +59,20 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
     public FluidBuilder flowingTexture(Identifier textureId) {
         ensureMutable();
         flowingTexture = Objects.requireNonNull(textureId);
+        return this;
+    }
+
+    /** Adds the source and flowing variants to a fluid tag. */
+    public FluidBuilder tag(String id) {
+        ensureMutable();
+        tags.add(TagKey.create(Registries.FLUID, TagValidator.parse(id)));
+        return this;
+    }
+
+    /** Adds the source and flowing variants to a fluid tag. */
+    public FluidBuilder tag(TagKey<Fluid> tag) {
+        ensureMutable();
+        tags.add(TagValidator.validate(tag, Registries.FLUID));
         return this;
     }
 
@@ -117,6 +139,12 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
         return this;
     }
 
+    public FluidBuilder typeFactory(Function<FluidType.Properties, FluidType> factory) {
+        ensureMutable();
+        typeFactory = Objects.requireNonNull(factory);
+        return this;
+    }
+
     FluidType createType() {
         var properties = FluidType.Properties.create()
                 .descriptionId("fluid." + id.getNamespace() + "." + id.getPath().replace('/', '.'))
@@ -127,7 +155,7 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
             properties.density(3000).viscosity(6000).canSwim(false).canDrown(false);
         }
         typeProperties.accept(properties);
-        return new FluidType(properties);
+        return typeFactory.apply(properties);
     }
 
     public FluidEntry register() {

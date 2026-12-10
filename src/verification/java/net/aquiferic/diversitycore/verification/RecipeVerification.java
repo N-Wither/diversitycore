@@ -39,6 +39,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
@@ -73,7 +75,8 @@ public final class RecipeVerification {
             .template("minecraft:sentry_armor_trim_smithing_template").base("#minecraft:trimmable_armor").addition(Items.IRON_INGOT).register();
         recipes.shapeless("recipe_manual", Items.FLINT).requires(Items.GRAVEL)
             .unlockedBy("custom", impossible()).unlockedBy("second", impossible()).register();
-        recipes.shapeless("recipe_disabled", Items.FLINT).requires(Items.GRAVEL).noAdvancement().register();
+        recipes.shapeless("recipe_disabled", Items.FLINT).requires(Items.GRAVEL).noAdvancement()
+            .requiresMod("recipe_verification_absent").register();
         recipes.shapeless("recipe_custom", Items.FLINT).requires(customIngredient()).unlockedBy("custom", impossible()).register();
         recipes.shapeless("recipe_custom_disabled", Items.FLINT).requires(customIngredient()).noAdvancement().register();
         recipes.custom("native/plain", nativeType, output -> {
@@ -90,7 +93,8 @@ public final class RecipeVerification {
             return new NativeRecipe(new Recipe.CommonInfo(false), mushrooms.ingredient(), RecipeUtil.item(output, "minecraft:flint", 2));
         }).register();
         recipes.custom("native/unlocked", nativeType, output -> nativeRecipe())
-            .category(RecipeCategory.TOOLS).unlockedBy("custom", impossible()).register();
+            .category(RecipeCategory.TOOLS).unlockedBy("custom", impossible())
+            .requiresMod(NS).when(new ModLoadedCondition("minecraft")).register();
         require(!deferred.isBound(), "Declaring a recipe must not resolve deferred items");
         recipes.register(bus);
         bus.addListener((GatherDataEvent.Server event) -> gather(event, recipes));
@@ -118,6 +122,7 @@ public final class RecipeVerification {
         expect(IllegalStateException.class, () -> single.requires(Items.STICK));
         expect(IllegalStateException.class, () -> single.count(2));
         expect(IllegalStateException.class, () -> single.noAdvancement());
+        expect(IllegalStateException.class, () -> single.requiresMod("minecraft"));
         expect(IllegalArgumentException.class, () -> recipes.smelting("single", Items.FLINT).input(Items.GRAVEL).register());
         var type = recipes.<NativeRecipe>registerType("native", () -> { throw new AssertionError("Early serializer resolution"); }, false);
         expect(IllegalArgumentException.class, () -> recipes.custom("single", type, output -> nativeRecipe()).register());
@@ -254,6 +259,15 @@ public final class RecipeVerification {
             require(!Files.exists(data.resolve("advancement/recipes/misc/native/plain.json")), "Custom recipes default to no advancement");
             var customUnlock = json(data.resolve("advancement/recipes/tools/native/unlocked.json"));
             require(customUnlock.getAsJsonObject("criteria").has("custom"), "Explicit advancement for a custom recipe");
+            var conditional = json(data.resolve("recipe/native/unlocked.json"));
+            var recipeConditions = conditional.getAsJsonArray("neoforge:conditions");
+            require(recipeConditions.size() == 2 && recipeConditions.equals(customUnlock.getAsJsonArray("neoforge:conditions")),
+                "All conditions reach both the native recipe and its advancement");
+            require(ICondition.getConditionally(Recipe.DIRECT_CODEC, ops, conditional).isPresent(), "Loaded mods enable the recipe");
+            var absent = json(data.resolve("recipe/recipe_disabled.json"));
+            require(absent.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("modid").getAsString()
+                .equals("recipe_verification_absent"), "Suppressing the advancement preserves conditions on the recipe");
+            require(ICondition.getConditionally(Recipe.DIRECT_CODEC, ops, absent).isEmpty(), "An absent mod disables the recipe");
             try (var files = Files.walk(data.resolve("advancement"))) {
                 for (var file : files.filter(p -> p.toString().endsWith(".json")).toList()) Advancement.CODEC.parse(ops, json(file)).getOrThrow();
             }
