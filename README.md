@@ -23,6 +23,6 @@ Code by [Codex](https://chatgpt.com).
 
 Wrench texture by [Glionox](https://glionox.itch.io/items16).
 
-Fluid texture taken from [KubeJs](https://github.com/kube-mods/kubejs).
+Fluid texture taken from [KubeJS](https://github.com/kube-mods/kubejs).
 
 Power bank texture by me.

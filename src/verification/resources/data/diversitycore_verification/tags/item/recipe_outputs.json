@@ -1,7 +1,8 @@
 {
   "values": [
     "minecraft:stick",
-    "diversitycore:wrench",
+    "diversitycore:salt",
+    "diversitycore:generator",
     "minecraft:flint"
   ]
 }

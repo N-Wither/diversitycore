@@ -16,7 +16,7 @@ import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import net.aquiferic.diversitycore.content.machine.FuelGenerator;
 import net.aquiferic.diversitycore.registry.ModBlocks;
-import net.aquiferic.diversitycore.registry.ModItems;
+import net.aquiferic.diversitycore.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -247,9 +247,9 @@ final class MachineVerification {
         var preferredNamespace = priority.stream().filter(id -> id.equals("minecraft") || id.equals("diversitycore"))
             .findFirst().orElse("diversitycore");
         var preferredItem = preferredNamespace.equals("minecraft")
-            ? Items.FLINT : ModItems.WRENCH.get();
-        helper.assertTrue(chosen.is(preferredItem) && chosen.getCount() == 2,
-            "Recipe tag output respects mod priority, ID ordering, and the declared count");
+            ? Items.FLINT : ModBlocks.GENERATOR.item().get();
+        helper.assertValueEqual(chosen.getItem(), preferredItem, "Recipe tag output respects mod priority and ID ordering");
+        helper.assertValueEqual(chosen.getCount(), 2, "Recipe tag output preserves the declared count");
         var missingKey = ResourceKey.create(Registries.RECIPE,
             Identifier.fromNamespaceAndPath(NS, "native/missing_output_tag"));
         helper.assertTrue(recipeMap.byKey(missingKey) == null, "A missing output tag skips only its recipe");
