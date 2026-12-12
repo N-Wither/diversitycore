@@ -35,6 +35,7 @@ public final class TooltipEvents {
             return;
         }
         var stack = event.getItemStack();
+        FoodEffectTooltips.append(event);
         ItemTooltips.append(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack, event.getDisplay(),
                 client.isWindowActive() ? InputConstants::isKeyDown : key -> false, event.getToolTip());
     }

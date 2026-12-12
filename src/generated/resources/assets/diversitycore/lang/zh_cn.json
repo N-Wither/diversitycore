@@ -9,6 +9,10 @@
   "config.jade.plugin_diversitycore.energy_bar_desc": "全部：替换 Jade 识别到的所有方块能量显示。仅 Diversity 模组：仅替换实现 EnergyBarProvider 接口的方块。关闭：保留原始显示。",
   "config.jade.plugin_diversitycore.energy_bar_false": "关闭",
   "config.jade.plugin_diversitycore.energy_bar_true": "仅 Diversity 模组",
+  "diversitycore.configuration.recipeOutputModPriority": "模组优先级",
+  "diversitycore.configuration.showFoodEffects": "显示食物和饮品效果",
+  "diversitycore.configuration.showFoodEffects.tooltip": "在食物和饮品的物品提示中显示状态效果及其持续时间。",
+  "effect.diversitycore.warmed": "温暖",
   "fluid.diversitycore.potion": "药水",
   "gui.diversitycore.fluid_tank.amount": "%s mB",
   "gui.diversitycore.fluid_tank.empty": "空",
@@ -19,6 +23,7 @@
   "gui.diversitycore.machine.mode.low_signal": "低信号启用（0–6）",
   "gui.diversitycore.machine.redstone": "红石控制",
   "gui.diversitycore.remaining_burn_time": "剩余燃烧时间：%s 刻",
+  "item.diversitycore.salt": "盐",
   "item.diversitycore.wrench": "扳手",
   "itemGroup.diversitycore": "Diversity Core",
   "jade.diversitycore.energy": "%s / %s FE",
@@ -30,5 +35,6 @@
   "recipe.diversitycore.fuel_generator.duration": "燃烧时长：%s 刻",
   "recipe.diversitycore.fuel_generator.power": "基础发电功率：%s FE/t",
   "recipe.diversitycore.fuel_generator.reference": "实际燃料数值可能随环境变化",
-  "recipe.diversitycore.fuel_generator.total": "总发电量：%s FE"
+  "recipe.diversitycore.fuel_generator.total": "总发电量：%s FE",
+  "tooltip.diversitycore.food_effect.chance": "%s（概率触发）"
 }

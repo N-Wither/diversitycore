@@ -1,4 +1,7 @@
 {
+  "diversitycore.configuration.showFoodEffects": "显示食物和饮品效果",
+  "diversitycore.configuration.showFoodEffects.tooltip": "在食物和饮品的物品提示中显示状态效果及其持续时间。",
+  "diversitycore.configuration.recipeOutputModPriority": "模组优先级",
   "commands.diversitycore.wsit.found": "当前位置的结构：%s",
   "commands.diversitycore.wsit.none": "当前位置找不到结构。",
   "itemGroup.diversitycore": "Diversity Core",
@@ -26,5 +29,9 @@
   "recipe.diversitycore.fuel_generator.duration": "燃烧时长：%s 刻",
   "recipe.diversitycore.fuel_generator.power": "基础发电功率：%s FE/t",
   "recipe.diversitycore.fuel_generator.total": "总发电量：%s FE",
-  "recipe.diversitycore.fuel_generator.reference": "实际燃料数值可能随环境变化"
+  "recipe.diversitycore.fuel_generator.reference": "实际燃料数值可能随环境变化",
+  "item.diversitycore.wrench": "扳手",
+  "item.diversitycore.salt": "盐",
+  "effect.diversitycore.warmed": "温暖",
+  "tooltip.diversitycore.food_effect.chance": "%s（概率触发）"
 }

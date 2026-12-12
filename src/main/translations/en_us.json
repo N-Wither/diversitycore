@@ -2,6 +2,9 @@
   "commands.diversitycore.wsit.found": "Structures at your position: %s",
   "commands.diversitycore.wsit.none": "No structure found at your position.",
   "itemGroup.diversitycore": "Diversity Core",
+  "diversitycore.configuration.showFoodEffects": "Show Food and Drink Effects",
+  "diversitycore.configuration.showFoodEffects.tooltip": "Show status effects and their durations in food and drink tooltips.",
+  "diversitycore.configuration.recipeOutputModPriority": "Mod Priority",
   "config.jade.plugin_diversitycore": "Diversity Core",
   "config.jade.plugin_diversitycore.energy_bar": "Diversity-style energy bar",
   "jade.diversitycore.infinite_energy": "INFINITE NRG!!!",
@@ -26,5 +29,7 @@
   "recipe.diversitycore.fuel_generator.duration": "Burn time: %s ticks",
   "recipe.diversitycore.fuel_generator.power": "Base generation: %s FE/t",
   "recipe.diversitycore.fuel_generator.total": "Total: %s FE",
-  "recipe.diversitycore.fuel_generator.reference": "Context-dependent value"
+  "recipe.diversitycore.fuel_generator.reference": "Context-dependent value",
+  "effect.diversitycore.warmed": "Warmed",
+  "tooltip.diversitycore.food_effect.chance": "%s (chance)"
 }

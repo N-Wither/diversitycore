@@ -10,10 +10,14 @@ public final class ModItems {
     public static final DeferredItem<Item> WRENCH = CONTENT.items().create("wrench")
         .maxStackSize(1)
         .displayName("en_us", "Wrench")
-        .displayName("zh_cn", "扳手")
         .texture("diversitycore:item/wrench")
         .model(ItemModelType.HANDHELD)
         .tag("c:wrenches")
+        .register();
+
+    public static final DeferredItem<Item> SALT = CONTENT.items().create("salt")
+        .displayName("Salt")
+        .tag("c:dusts/salt")
         .register();
 
     private ModItems() {

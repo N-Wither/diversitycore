@@ -1,6 +1,7 @@
 package net.aquiferic.diversitycore.verification;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
 import net.aquiferic.diversitycore.api.registry.FluidEntry;
 import net.aquiferic.diversitycore.api.registry.ItemModelType;
@@ -9,6 +10,7 @@ import net.aquiferic.diversitycore.datagen.ModItemTagsProvider;
 import net.aquiferic.diversitycore.datagen.ModBlockTagsProvider;
 import net.aquiferic.diversitycore.datagen.ModFruitTreeProvider;
 import net.aquiferic.diversitycore.datagen.ModFluidTagsProvider;
+import net.aquiferic.diversitycore.registry.ModRegistries;
 import net.aquiferic.diversitycore.util.QS;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -33,6 +35,7 @@ public final class ContentRegistryVerification {
         PowerBankVerification.register(bus);
         CommandVerification.register(bus);
         WrenchVerification.register(bus);
+        WarmedVerification.register(bus);
         declarationsStayDeferred();
         conflictsDoNotPartiallyRegister();
         buildersAreSingleUse();
@@ -122,7 +125,13 @@ public final class ContentRegistryVerification {
         var cube = registered.blockDefinitions().getFirst();
         require(cube.holder().get() instanceof CustomBlock, "Custom block factory");
         require(cube.holder().get().asItem() == cube.item().get(), "BlockItem must be linked to its block");
-        require(net.aquiferic.diversitycore.registry.ModRegistries.CONTENT.creativeItems().size() == 3, "Main content remains isolated from fixtures");
+        var mainCreativeItems = ModRegistries.CONTENT.creativeItems();
+        require(!mainCreativeItems.isEmpty(), "Main content must provide creative items");
+        for (var creativeItem : mainCreativeItems) {
+            var id = creativeItem.getId();
+            require(DiversityCore.MODID.equals(id.getNamespace()),
+                    "Unexpected item in main creative tab: " + id);
+        }
         event.addProvider(new ModLootProvider(event.getGenerator().getPackOutput(), registered, event.getReloadableLookupProvider()));
         event.addProvider(new ModItemTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));
         event.addProvider(new ModBlockTagsProvider(event.getGenerator().getPackOutput(), registered, event.getWorldLookupProvider()));

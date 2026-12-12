@@ -8,12 +8,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import net.aquiferic.diversitycore.api.recipe.RecipeJsonBuilder;
+import net.aquiferic.diversitycore.api.recipe.RecipeJsonTypeEntry;
 import net.aquiferic.diversitycore.api.recipe.RecipeRegistry;
-import net.aquiferic.diversitycore.api.recipe.RecipeTypeEntry;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
 import net.aquiferic.diversitycore.datagen.ModRecipeProvider;
 import net.aquiferic.diversitycore.util.QS;
 import net.aquiferic.diversitycore.util.RecipeUtil;
+import net.aquiferic.diversitycore.util.RecipeUtil.Json;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.advancements.triggers.ImpossibleTrigger;
@@ -39,16 +41,22 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.neoforged.neoforge.common.conditions.NotCondition;
+import net.neoforged.neoforge.common.conditions.TagEmptyCondition;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 /** Contract and on-disk codec checks in the existing isolated server-data run. */
 public final class RecipeVerification {
     private static final String NS = "diversitycore_verification";
-    private static RecipeTypeEntry<NativeRecipe> nativeType;
+    private static RecipeJsonTypeEntry<NativeRecipe, NativeJsonBuilder> nativeType;
     private RecipeVerification() {}
 
     public static void register(IEventBus bus, ContentRegistry content) {
@@ -56,7 +64,7 @@ public final class RecipeVerification {
         var recipes = new RecipeRegistry(NS);
         nativeType = recipes.registerType("native_fixture", () ->
             new RecipeSerializer<>(SingleItemRecipe.simpleMapCodec(NativeRecipe::new),
-                SingleItemRecipe.simpleStreamCodec(NativeRecipe::new)), false);
+                SingleItemRecipe.simpleStreamCodec(NativeRecipe::new)), false, NativeJsonBuilder::new);
         var deferred = content.itemDefinitions().getFirst().holder();
         require(!deferred.isBound(), "Fixture must exercise an unbound item reference");
         recipes.shaped("recipe_shaped", deferred).pattern("IS", " S")
@@ -95,6 +103,20 @@ public final class RecipeVerification {
         recipes.custom("native/unlocked", nativeType, output -> nativeRecipe())
             .category(RecipeCategory.TOOLS).unlockedBy("custom", impossible())
             .requiresMod(NS).when(new ModLoadedCondition("minecraft")).register();
+        var raw = nativeType.builder().condition(condition -> condition.modLoaded(NS))
+            .ingredient("#minecraft:mushrooms").result("minecraft:flint", 2).build();
+        recipes.json("native/json", raw);
+        raw.addProperty("ingredient", "minecraft:stone");
+        recipes.json("native/json_tagged", nativeType.builder()
+            .field(ConditionalOps.DEFAULT_CONDITIONS_KEY, Json.condition(condition -> condition.modLoaded(NS)))
+            .condition(condition -> condition.hasTag(ItemTags.MUSHROOMS).modLoaded("minecraft"))
+            .condition(condition -> condition.hasTag("#minecraft:mushrooms"))
+            .ingredient("minecraft:brown_mushroom").result("minecraft:flint", 1)
+            .build());
+        recipes.json("native/output_tag", nativeType.builder().ingredient("minecraft:stone")
+            .result("#diversitycore_verification:recipe_outputs", 2).build());
+        recipes.json("native/missing_output_tag", nativeType.builder().ingredient("minecraft:stone")
+            .result("#diversitycore_verification:missing_recipe_outputs", 1).build());
         require(!deferred.isBound(), "Declaring a recipe must not resolve deferred items");
         recipes.register(bus);
         bus.addListener((GatherDataEvent.Server event) -> gather(event, recipes));
@@ -127,6 +149,38 @@ public final class RecipeVerification {
         var type = recipes.<NativeRecipe>registerType("native", () -> { throw new AssertionError("Early serializer resolution"); }, false);
         expect(IllegalArgumentException.class, () -> recipes.custom("single", type, output -> nativeRecipe()).register());
         require(recipes.size() == 1, "Cross-type ID conflicts must not add a recipe");
+        var jsonBuilder = type.builder();
+        require(jsonBuilder.build().get("type").getAsString().equals("recipe_contracts:native"), "Generic builder uses the serializer ID");
+        jsonBuilder.field("ingredient", Json.ingredient("recipe_contracts:unregistered"));
+        var result = Json.item("minecraft:flint");
+        jsonBuilder.field("result", result);
+        result.addProperty("id", "minecraft:stone");
+        var raw = jsonBuilder.build();
+        require(raw.getAsJsonObject("result").get("id").getAsString().equals("minecraft:flint"), "Builder copies input fields");
+        raw.addProperty("ingredient", "minecraft:stone");
+        require(jsonBuilder.build().get("ingredient").getAsString().equals("recipe_contracts:unregistered"), "Build returns a snapshot");
+        expect(IllegalArgumentException.class, () -> jsonBuilder.field("type", Json.ingredient("minecraft:smelting")));
+        var vanilla = RecipeJsonBuilder.create("minecraft:stonecutting").build();
+        require(vanilla.get("type").getAsString().equals("minecraft:stonecutting"), "Builder accepts an explicit serializer");
+        require(!jsonBuilder.condition(condition -> {}).build().has(ConditionalOps.DEFAULT_CONDITIONS_KEY),
+            "Empty condition callbacks do not add a field");
+        require(Json.condition(condition -> condition.hasTag("minecraft:mushrooms"))
+                .equals(Json.condition(condition -> condition.hasTag(ItemTags.MUSHROOMS))),
+            "An item tag ID and its tag key generate the same condition");
+        expect(IllegalArgumentException.class, () -> recipes.json("../escape", raw));
+        expect(IllegalArgumentException.class, () -> recipes.json("other:id", raw));
+        expect(IllegalArgumentException.class, () -> recipes.json("file.json", raw));
+        expect(IllegalArgumentException.class, () -> recipes.json("single", raw));
+        recipes.json("raw", raw);
+        expect(IllegalArgumentException.class, () -> recipes.json("raw", raw));
+        expect(IllegalArgumentException.class, () -> recipes.shapeless("raw", Items.FLINT).requires(Items.GRAVEL).register());
+        require(recipes.size() == 2, "Registry counts both native and JSON recipes");
+        expect(IllegalArgumentException.class, () -> Json.ingredient("#unqualified"));
+        expect(IllegalArgumentException.class, () -> Json.ingredient("minecraft:stone", 0));
+        expect(IllegalArgumentException.class, () -> Json.item("#unqualified"));
+        expect(IllegalArgumentException.class, () -> Json.item("minecraft:stone", 100));
+        expect(IllegalArgumentException.class, () -> Json.fluid("minecraft:water", 0));
+        expect(IllegalArgumentException.class, () -> Json.fluidStack("#minecraft:water", 1000));
         var custom = recipes.custom("custom", type, output -> { throw new AssertionError("Early factory invocation"); });
         custom.register();
         expect(IllegalStateException.class, custom::register);
@@ -162,6 +216,10 @@ public final class RecipeVerification {
         expect(IllegalStateException.class, late::register);
         expect(IllegalStateException.class, () -> late.requires(Items.STICK));
         expect(IllegalStateException.class, () -> recipes.shapeless("late", Items.FLINT));
+        expect(IllegalStateException.class, () -> recipes.json("late", raw));
+        var rawId = Identifier.fromNamespaceAndPath("recipe_contracts", "raw");
+        recipes.jsonRecipes().get(rawId).addProperty("type", "minecraft:smelting");
+        require(recipes.jsonRecipes().get(rawId).equals(raw), "Reading generated JSON cannot change the registered snapshot");
     }
 
     private static void gather(GatherDataEvent.Server event, RecipeRegistry recipes) {
@@ -248,7 +306,7 @@ public final class RecipeVerification {
                 Recipe.DIRECT_CODEC.parse(ops, json(data.resolve("recipe/recipe_" + name + ".json"))).getOrThrow();
             }
             Recipe.DIRECT_CODEC.parse(ops, json(data.resolve("recipe/recipe_custom.json"))).getOrThrow();
-            for (String name : List.of("plain", "unlocked")) {
+            for (String name : List.of("plain", "unlocked", "json")) {
                 var def = json(data.resolve("recipe/native/" + name + ".json"));
                 require(def.get("type").getAsString().equals(NS + ":native_fixture"), "Custom type uses its native serializer");
                 require(Recipe.DIRECT_CODEC.parse(ops, def).getOrThrow() instanceof NativeRecipe, "Native recipe codec round trip");
@@ -256,6 +314,33 @@ public final class RecipeVerification {
             var custom = json(data.resolve("recipe/native/plain.json"));
             require(custom.get("ingredient").getAsString().equals("#minecraft:mushrooms"), "Datagen writes the ingredient tag");
             require(custom.getAsJsonObject("result").get("count").getAsInt() == 2, "Datagen writes the result count");
+            var raw = json(data.resolve("recipe/native/json.json"));
+            var tagOutput = json(data.resolve("recipe/native/output_tag.json")).getAsJsonObject("result");
+            require(tagOutput.equals(Json.item("#diversitycore_verification:recipe_outputs", 2)),
+                "Datagen preserves the output tag and count");
+            require(raw.get("ingredient").getAsString().equals("#minecraft:mushrooms"), "Registered JSON preserves the submitted tag");
+            require(raw.getAsJsonObject("result").get("count").getAsInt() == 2, "Registered JSON preserves the result count");
+            require(ICondition.getConditionally(Recipe.DIRECT_CODEC, ops, raw).isPresent(), "A loaded mod enables the JSON recipe");
+            var tagged = json(data.resolve("recipe/native/json_tagged.json"));
+            var conditions = ICondition.LIST_CODEC.parse(ops, tagged.get(ConditionalOps.DEFAULT_CONDITIONS_KEY)).getOrThrow();
+            var hasMushrooms = new NotCondition(new TagEmptyCondition<>(ItemTags.MUSHROOMS));
+            require(conditions.equals(List.of(new ModLoadedCondition(NS), hasMushrooms, new ModLoadedCondition("minecraft"), hasMushrooms)),
+                "JSON condition callbacks append every condition in order");
+            require(ICondition.getConditionally(Recipe.DIRECT_CODEC, ops, tagged).isEmpty(),
+                "An unavailable item tag disables the JSON recipe");
+            require(!Files.exists(data.resolve("advancement/recipes/misc/native/json.json")), "Raw JSON emits only the recipe file");
+            var mushrooms = SizedIngredient.NESTED_CODEC.parse(ops, Json.ingredient("#minecraft:mushrooms", 2)).getOrThrow();
+            require(mushrooms.count() == 2 && mushrooms.ingredient().getValues().unwrapKey().orElseThrow().equals(ItemTags.MUSHROOMS),
+                "JSON sized ingredient preserves the count and tag");
+            var waterJson = Json.fluid(FluidTags.WATER, 1000);
+            require(waterJson.equals(Json.fluid("#minecraft:water", 1000)),
+                "A fluid tag key and the equivalent string generate the same JSON");
+            var water = SizedFluidIngredient.CODEC.parse(ops, waterJson).getOrThrow();
+            require(water.amount() == 1000
+                    && ((SimpleFluidIngredient) water.ingredient()).fluidSet().unwrapKey().orElseThrow().equals(FluidTags.WATER),
+                "JSON sized fluid ingredient preserves the amount and tag");
+            require(FluidStackTemplate.CODEC.parse(ops, Json.fluidStack("minecraft:water", 250)).getOrThrow().amount() == 250,
+                "JSON fluid stack passes the native codec");
             require(!Files.exists(data.resolve("advancement/recipes/misc/native/plain.json")), "Custom recipes default to no advancement");
             var customUnlock = json(data.resolve("advancement/recipes/tools/native/unlocked.json"));
             require(customUnlock.getAsJsonObject("criteria").has("custom"), "Explicit advancement for a custom recipe");
@@ -276,6 +361,16 @@ public final class RecipeVerification {
             throw new IllegalStateException("Recipe file verification failed", error);
         }
     }
+
+    private static final class NativeJsonBuilder extends RecipeJsonBuilder<NativeJsonBuilder> {
+        NativeJsonBuilder(Identifier serializerId) { super(serializerId); }
+
+        @Override protected NativeJsonBuilder self() { return this; }
+
+        NativeJsonBuilder ingredient(String id) { return field("ingredient", Json.ingredient(id)); }
+        NativeJsonBuilder result(String id, int count) { return field("result", Json.item(id, count)); }
+    }
+
     private static final class NativeRecipe extends SingleItemRecipe {
         NativeRecipe(Recipe.CommonInfo info, Ingredient input, ItemStackTemplate result) { super(info, input, result); }
         @Override public String group() { return ""; }

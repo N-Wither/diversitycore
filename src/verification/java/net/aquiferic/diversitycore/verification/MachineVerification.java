@@ -11,10 +11,12 @@ import net.aquiferic.diversitycore.api.recipe.RecipeTypeEntry;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeDisplay;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeViewerRegistry;
 import net.aquiferic.diversitycore.api.registry.ContentRegistry;
+import net.aquiferic.diversitycore.config.CommonConfig;
 import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import net.aquiferic.diversitycore.content.machine.FuelGenerator;
 import net.aquiferic.diversitycore.registry.ModBlocks;
+import net.aquiferic.diversitycore.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -23,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -235,6 +238,21 @@ final class MachineVerification {
         var recipe = level.getServer().getRecipeManager().getRecipeFor(TYPE.type().get(), input, level).orElseThrow();
         helper.assertTrue(recipe.value().assemble(input).is(Items.EMERALD), "Fixture loaded through its registered native serializer");
         helper.assertValueEqual(RecipeViewerRegistry.snapshot(CATEGORY, level).size(), 1, "Native recipe maps to a viewer display");
+        var recipeMap = level.getServer().getRecipeManager().recipeMap();
+        var taggedKey = ResourceKey.create(Registries.RECIPE,
+            Identifier.fromNamespaceAndPath(NS, "native/output_tag"));
+        var tagged = (SingleItemRecipe) recipeMap.byKey(taggedKey).value();
+        var chosen = tagged.assemble(input);
+        var priority = CommonConfig.recipeOutputModPriority();
+        var preferredNamespace = priority.stream().filter(id -> id.equals("minecraft") || id.equals("diversitycore"))
+            .findFirst().orElse("diversitycore");
+        var preferredItem = preferredNamespace.equals("minecraft")
+            ? Items.FLINT : ModItems.WRENCH.get();
+        helper.assertTrue(chosen.is(preferredItem) && chosen.getCount() == 2,
+            "Recipe tag output respects mod priority, ID ordering, and the declared count");
+        var missingKey = ResourceKey.create(Registries.RECIPE,
+            Identifier.fromNamespaceAndPath(NS, "native/missing_output_tag"));
+        helper.assertTrue(recipeMap.byKey(missingKey) == null, "A missing output tag skips only its recipe");
         helper.succeed();
     }
 

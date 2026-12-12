@@ -199,3 +199,29 @@ var stew = RecipeUtil.item(Items.MUSHROOM_STEW);
 ```
 
 带查找上下文的 `ingredient` 和 `fluid` 分别支持物品、流体的 ID 和标签。物品和流体标签会保留在生成的配方里，成员由数据包决定。`item(ItemStack)` 保留已有物品堆的数量和数据组件。数据生成时也可用 `item(物品, 数量, DataComponentPatch)` 指定组件。流体数量用 mB 表示。
+
+## 直接生成配方 JSON
+
+已有配方序列化器时，可以直接用 `RecipeJsonBuilder.create(序列化器 ID)` 声明 JSON。用 `RecipeRegistry.registerType(...)` 注册的类型也可以通过句柄的 `builder()` 创建 builder，`type` 会自动填入。
+
+```java
+import net.aquiferic.diversitycore.api.recipe.RecipeJsonBuilder;
+import net.aquiferic.diversitycore.util.RecipeUtil.Json;
+
+RECIPES.json("cutting/stone_slab", RecipeJsonBuilder.create("minecraft:stonecutting")
+    .field("ingredient", Json.ingredient("minecraft:stone"))
+    .field("result", Json.item("minecraft:stone_slab", 2))
+    .build());
+```
+
+现有 `ModRecipeProvider` 会在 `runData` 时生成 `data/<modid>/recipe/cutting/stone_slab.json`。路径使用当前注册表的命名空间，省略 `.json`。JSON 条目与原生声明共享 ID 和冻结规则。JSON 配方由游戏加载时解码，`getRegistryProvider()` 提供通过 bootstrap 生成的条目。
+
+专用 builder 继承 `RecipeJsonBuilder<自己的类型>`，把构造器收到的 `Identifier` 传给 `super`，并让 `self()` 返回 `this`。将构造器引用作为第四个参数传给 `registerType(...)` 后，句柄的 `builder()` 会直接返回该专用类型。
+
+`builder.condition(c -> c.modLoaded("other_mod").hasTag("#other_mod:ores/tin"))` 会追加加载条件。所有条件都满足时才加载配方。`hasTag` 要求物品标签至少包含一个条目，也接受 `TagKey<Item>`。手写 JSON 时，可以用 `Json.condition(...)` 生成 `neoforge:conditions` 数组。
+
+`Json.ingredient(id, count)` 生成带数量的物品输入，`Json.fluid(id, amount)` 生成流体输入，两者都接受带 `#` 的标签字符串。流体标签也可以直接用 `Json.fluid(FluidTags.WATER, 1000)`。流体产物使用 `Json.fluidStack(id, amount)`。
+
+JSON 配方的物品结果也可以用标签，例如 `.field("result", Json.item("#c:ingots/copper", 2))`。生成文件保留 `"diversitycore:tag": "c:ingots/copper"`，由服务端在加载或重载数据包时选出实际物品。
+
+在服务端的 `config/diversitycore-local.toml` 中设置 `recipeOutputModPriority = ["your_mod", "minecraft"]`，顺序从高到低。未列出的命名空间排在后面，同一优先级按完整物品 ID 排序。默认列表为空。标签缺失或没有可用物品时跳过该配方。

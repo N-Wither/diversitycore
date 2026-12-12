@@ -20,6 +20,7 @@ public final class ModRegistries {
         ModItems.init();
         ModBlocks.init();
         ModFluids.register(bus);
+        ModMobEffects.EFFECTS.register(bus);
         ModCreativeTabs.init();
         ModRecipes.init();
         RECIPES.register(bus);

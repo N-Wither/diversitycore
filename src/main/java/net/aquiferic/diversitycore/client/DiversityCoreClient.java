@@ -4,6 +4,7 @@ import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.tooltip.TooltipEvents;
 import net.aquiferic.diversitycore.client.screen.CreativePowerBankScreen;
 import net.aquiferic.diversitycore.client.screen.MachineScreen;
+import net.aquiferic.diversitycore.config.ClientConfig;
 import net.aquiferic.diversitycore.content.block.FruitLeavesBlock;
 import net.aquiferic.diversitycore.registry.ModMenus;
 import net.aquiferic.diversitycore.network.RecipeViewerSync;
@@ -13,14 +14,20 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Client entry point and initialization for screens, renderers, and other client features. */
 @Mod(value = DiversityCore.MODID, dist = Dist.CLIENT)
 public final class DiversityCoreClient {
-    public DiversityCoreClient(IEventBus bus) {
+    public DiversityCoreClient(IEventBus bus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         bus.addListener(DiversityCoreClient::registerScreens);
         bus.addListener(EventPriority.LOWEST, DiversityCoreClient::registerFruitLeafTints);
         TooltipEvents.register(NeoForge.EVENT_BUS);

@@ -1,8 +1,11 @@
 package net.aquiferic.diversitycore.api.recipe;
 
+import com.google.gson.JsonObject;
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -26,6 +29,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class RecipeRegistry {
     private final String namespace;
     private final Map<Identifier, RecipeDeclaration<?>> recipes = new LinkedHashMap<>();
+    private final Map<Identifier, JsonObject> jsonRecipes = new LinkedHashMap<>();
     private final DeferredRegister<RecipeType<?>> types;
     private final DeferredRegister<RecipeSerializer<?>> serializers;
     private final Set<Identifier> typeIds = new LinkedHashSet<>();
@@ -40,7 +44,7 @@ public final class RecipeRegistry {
     }
     public String namespace() { return namespace; }
     public boolean isFrozen() { return frozen; }
-    public int size() { return recipes.size(); }
+    public int size() { return recipes.size() + jsonRecipes.size(); }
     /** Closing an already frozen registry is harmless. */
     public void freeze() { frozen = true; }
 
@@ -57,6 +61,14 @@ public final class RecipeRegistry {
         var serializerHolder = serializers.register(path, serializer);
         if (syncToClient) syncedTypes.add(type);
         return new RecipeTypeEntry<>(type, serializerHolder);
+    }
+
+    /** Registers a native recipe type with a factory that creates its specialized JSON builder. */
+    public <T extends Recipe<?>, B extends RecipeJsonBuilder<B>> RecipeJsonTypeEntry<T, B> registerType(
+            String path, Supplier<RecipeSerializer<T>> serializer, boolean syncToClient,
+            Function<Identifier, B> builderFactory) {
+        Objects.requireNonNull(builderFactory, "builderFactory");
+        return new RecipeJsonTypeEntry<>(registerType(path, serializer, syncToClient), builderFactory);
     }
 
     /** Binds native registrations and closes declarations for this namespace. */
@@ -86,9 +98,30 @@ public final class RecipeRegistry {
     }
     void add(RecipeDeclaration<?> declaration) {
         ensureOpen();
-        if (recipes.putIfAbsent(declaration.id, declaration) != null) {
-            throw new IllegalArgumentException("Duplicate recipe ID: " + declaration.id);
+        requireAvailable(declaration.id);
+        recipes.put(declaration.id, declaration);
+    }
+
+    private void requireAvailable(Identifier id) {
+        if (recipes.containsKey(id) || jsonRecipes.containsKey(id)) {
+            throw new IllegalArgumentException("Duplicate recipe ID: " + id);
         }
+    }
+
+    /** Registers a snapshot of the JSON at a path relative to this namespace's recipe directory. */
+    public void json(String path, JsonObject recipe) {
+        Identifier id = id(path);
+        if (path.endsWith(".json")) throw new IllegalArgumentException("Expected a recipe path without .json: " + path);
+        requireAvailable(id);
+        jsonRecipes.put(id, Objects.requireNonNull(recipe, "recipe").deepCopy());
+    }
+
+    /** Returns detached recipe JSON for a frozen registry. */
+    public Map<Identifier, JsonObject> jsonRecipes() {
+        if (!frozen) throw new IllegalStateException("Freeze recipe declarations before datagen: " + namespace);
+        Map<Identifier, JsonObject> snapshots = new LinkedHashMap<>();
+        jsonRecipes.forEach((id, json) -> snapshots.put(id, json.deepCopy()));
+        return Collections.unmodifiableMap(snapshots);
     }
 
     /**
@@ -98,6 +131,11 @@ public final class RecipeRegistry {
     public <T extends Recipe<?>> CustomRecipeDeclaration<T> custom(String path, RecipeTypeEntry<T> type,
             Function<? super BootstrapContextAccess, ? extends T> factory) {
         return new CustomRecipeDeclaration<>(this, id(path), type, factory);
+    }
+
+    public <T extends Recipe<?>> CustomRecipeDeclaration<T> custom(String path, RecipeJsonTypeEntry<T, ?> type,
+            Function<? super BootstrapContextAccess, ? extends T> factory) {
+        return custom(path, type.nativeEntry(), factory);
     }
 
     public ShapedRecipe shaped(String path, ItemLike result) {
