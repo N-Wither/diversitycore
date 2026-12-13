@@ -111,7 +111,7 @@ public final class Guidebooks {
                 .map(entry -> new GuidebookChapter.Entry(entry.id(), entry.title(), java.util.Optional.empty(), java.util.Optional.empty(),
                     entry.pages().stream().map(page -> resolvePage(player, page)).toList())).toList())).toList();
         return new GuidebookDefinition(book.title(), book.subtitle(), book.author(), book.icon(), book.cover(),
-            List.of(), chapters, book.accent(), book.theme());
+            List.of(), chapters, book.accent(), book.theme(), book.layout());
     }
 
     static boolean canRead(ServerPlayer player, GuidebookChapter.Entry entry) {

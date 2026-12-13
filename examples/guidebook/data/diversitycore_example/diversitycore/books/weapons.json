@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "title": "原版武器手册",
+  "subtitle": "生存图鉴  ·  卷一",
+  "icon": "minecraft:diamond_sword",
+  "cover": "minecraft:textures/item/book.png",
+  "accent": 2630186,
+  "theme": {
+    "background": "diversitycore:textures/gui/atlas/folio.png",
+    "navigation_button": "diversitycore:textures/gui/atlas/jade.png",
+    "navigation_hover": "diversitycore:textures/gui/atlas/lit.png",
+    "navigation_disabled": "diversitycore:textures/gui/atlas/muted.png",
+    "paper_color": "#f4e1b9",
+    "text_color": "#392719",
+    "heading_color": "#204744"
+  },
+  "layout": {
+    "width": 440,
+    "height": 248,
+    "row_height": 26,
+    "row_gap": 6,
+    "regions": {
+      "heading": {
+        "x": 59,
+        "y": 9,
+        "width": 32,
+        "height": 7
+      },
+      "subtitle": {
+        "x": 55,
+        "y": 25,
+        "width": 40,
+        "height": 6
+      },
+      "icon": {
+        "x": 54,
+        "y": 8,
+        "width": 5,
+        "height": 8
+      },
+      "cover": {
+        "x": 91,
+        "y": 8,
+        "width": 4,
+        "height": 7
+      },
+      "search": {
+        "x": 59,
+        "y": 35,
+        "width": 32,
+        "height": 9
+      },
+      "list": {
+        "x": 59,
+        "y": 49,
+        "width": 32,
+        "height": 29
+      },
+      "body": {
+        "x": 55,
+        "y": 23,
+        "width": 40,
+        "height": 55
+      },
+      "back": {
+        "x": 9,
+        "y": 84,
+        "width": 6,
+        "height": 9
+      },
+      "forward": {
+        "x": 16,
+        "y": 84,
+        "width": 6,
+        "height": 9
+      },
+      "home": {
+        "x": 26,
+        "y": 84,
+        "width": 6,
+        "height": 9
+      },
+      "bookmark": {
+        "x": 33,
+        "y": 84,
+        "width": 6,
+        "height": 9
+      },
+      "previous_page": {
+        "x": 58,
+        "y": 84,
+        "width": 7,
+        "height": 9
+      },
+      "next_page": {
+        "x": 67,
+        "y": 84,
+        "width": 7,
+        "height": 9
+      },
+      "close": {
+        "x": 90,
+        "y": 84,
+        "width": 6,
+        "height": 9
+      }
+    }
+  },
+  "category_files": [
+    "melee",
+    "ranged"
+  ]
+}

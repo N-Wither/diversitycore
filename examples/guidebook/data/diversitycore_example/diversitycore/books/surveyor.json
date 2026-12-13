@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "title": "Surveyor's Journal",
+  "subtitle": "A field reference",
+  "author": "DiversityCore",
+  "icon": "minecraft:compass",
+  "cover": "minecraft:textures/item/book.png",
+  "accent": 4352091,
+  "theme": {
+    "paper_color": "#f3ebd8",
+    "text_color": "#3c3227",
+    "heading_color": "#234640"
+  },
+  "layout": {
+    "width": 420,
+    "height": 270,
+    "row_height": 21,
+    "row_gap": 4,
+    "regions": {
+      "heading": {"x": 22, "y": 4, "width": 56, "height": 7},
+      "subtitle": {"x": 20, "y": 12, "width": 60, "height": 6},
+      "search": {"x": 8, "y": 20, "width": 84, "height": 8},
+      "list": {"x": 8, "y": 30, "width": 84, "height": 49},
+      "body": {"x": 8, "y": 19, "width": 84, "height": 60},
+      "back": {"x": 4, "y": 87, "width": 7, "height": 9},
+      "forward": {"x": 12, "y": 87, "width": 7, "height": 9},
+      "home": {"x": 20, "y": 87, "width": 7, "height": 9},
+      "bookmark": {"x": 28, "y": 87, "width": 8, "height": 9},
+      "internal_link": {"x": 38, "y": 87, "width": 9, "height": 9},
+      "previous_page": {"x": 70, "y": 87, "width": 8, "height": 9},
+      "next_page": {"x": 80, "y": 87, "width": 8, "height": 9},
+      "close": {"x": 90, "y": 87, "width": 9, "height": 9}
+    }
+  },
+  "chapters": [
+    {
+      "id": "diversitycore_example:orientation",
+      "title": "Orientation",
+      "entries": [
+        {
+          "id": "diversitycore_example:field_notes",
+          "title": "Field Notes",
+          "pages": [
+            {
+              "text": "Record a landmark before leaving familiar terrain. Carry a compass to find the world's spawn point.",
+              "link": "diversitycore_example:compass"
+            }
+          ]
+        },
+        {
+          "id": "diversitycore_example:compass",
+          "title": "Compass",
+          "pages": [
+            {"type": "recipe", "reference": "minecraft:compass", "text": "Craft a compass from iron ingots and redstone dust."}
+          ]
+        }
+      ]
+    }
+  ]
+}

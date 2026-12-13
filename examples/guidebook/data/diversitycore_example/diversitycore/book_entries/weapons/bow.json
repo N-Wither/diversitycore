@@ -1,0 +1,16 @@
+{
+  "id": "diversitycore_example:bow",
+  "title": "弓",
+  "pages": [
+    {
+      "type": "item",
+      "reference": "minecraft:bow",
+      "text": "性能\n按住使用键拉弓，松开射箭。拉得越满，箭速越快，伤害通常越高。\n\n用途\n适合在敌人进入近战距离前射击，也能对付高处和空中的目标。"
+    },
+    {
+      "type": "recipe",
+      "reference": "minecraft:bow",
+      "text": "弓的工作台配方。"
+    }
+  ]
+}

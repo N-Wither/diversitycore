@@ -55,8 +55,8 @@ public final class GuidebookScreen extends Screen {
             origin = location;
         }
 
-        public int width() { return panelWidth - 28; }
-        public int height() { return pageBottom - top - 34; }
+        public int width() { return body.width() - 12; }
+        public int height() { return body.height(); }
 
         /** 相对于正文区添加按钮。会话不可用时按钮禁用。 */
         public <A> Button addButton(Component label, int x, int y, int width, int height,
@@ -71,7 +71,7 @@ public final class GuidebookScreen extends Screen {
                 if (session != null && location.equals(origin) && minecraft.gui.screen() == GuidebookScreen.this) {
                     ClientPacketDistributor.sendToServer(new GuidebookActionPayload(session, origin.entry.id(), origin.page, action.id(), data));
                 }
-            }).bounds(left + 14 + x, top + 34 + y, width, height).build());
+            }).bounds(body.x() + 6 + x, body.y() + y, width, height).build());
             button.active = session != null;
             return button;
         }
@@ -108,9 +108,17 @@ public final class GuidebookScreen extends Screen {
     private static final int INK = 0xFF3A2B20;
     private static final int PAPER = 0xFFF3E6C6;
     private record Location(GuidebookChapter chapter, GuidebookChapter.Entry entry, int page) {}
+    private record Bounds(int x, int y, int width, int height) {
+        int right() { return x + width; }
+        int bottom() { return y + height; }
+        int centerX() { return x + width / 2; }
+    }
     private final Identifier id;
     private final GuidebookDefinition book;
     private final UUID session;
+    private final int ink;
+    private final int headingColor;
+    private final int paperColor;
     private final ArrayDeque<Location> backHistory = new ArrayDeque<>();
     private final ArrayDeque<Location> forwardHistory = new ArrayDeque<>();
     private Location location = new Location(null, null, 0);
@@ -122,9 +130,12 @@ public final class GuidebookScreen extends Screen {
     private int panelHeight;
     private int scroll;
     private int maxScroll;
-    private int pageBottom;
+    private Bounds body;
+    private Bounds contentsButton;
     private PageRenderer activeRenderer;
     private Identifier navigationTexture;
+    private Identifier navigationHoverTexture;
+    private Identifier navigationDisabledTexture;
     private net.minecraft.world.entity.Entity previewEntity;
     private long openedAt = System.nanoTime();
 
@@ -133,6 +144,9 @@ public final class GuidebookScreen extends Screen {
         this.id = id;
         this.book = book;
         this.session = session;
+        ink = 0xFF000000 | book.theme().textColor().orElse(INK);
+        headingColor = 0xFF000000 | book.theme().headingColor().orElse(ink);
+        paperColor = 0xFF000000 | book.theme().paperColor().orElse(PAPER);
     }
 
     public static void open(GuidebookOpenPayload payload) {
@@ -152,44 +166,60 @@ public final class GuidebookScreen extends Screen {
 
     @Override
     protected void init() {
-        panelWidth = Math.min(380, width - 12);
-        panelHeight = Math.min(248, height - 12);
+        panelWidth = Math.min(book.layout().width(), width - 12);
+        panelHeight = Math.min(book.layout().height(), height - 12);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         rebuild();
+    }
+
+    private Bounds region(String name, Bounds fallback, int minWidth, int minHeight) {
+        var placement = book.layout().regions().get(name);
+        if (placement == null) return fallback;
+        int innerWidth = panelWidth - 8;
+        int innerHeight = panelHeight - 8;
+        int x = innerWidth * placement.x() / 100;
+        int y = innerHeight * placement.y() / 100;
+        int right = innerWidth * (placement.x() + placement.width()) / 100;
+        int bottom = innerHeight * (placement.y() + placement.height()) / 100;
+        return right - x < minWidth || bottom - y < minHeight ? fallback
+            : new Bounds(left + 4 + x, top + 4 + y, right - x, bottom - y);
     }
 
     private void rebuild() {
         clearWidgets();
         activeRenderer = null;
         previewEntity = null;
+        contentsButton = null;
         scroll = 0;
         maxScroll = 0;
         int footer = top + panelHeight - 27;
-        pageBottom = footer - 3;
-        action("‹", left + 8, footer, 18, () -> navigateHistory(backHistory, forwardHistory))
+        action("back", "‹", left + 8, footer, 18, () -> navigateHistory(backHistory, forwardHistory))
             .active = !backHistory.isEmpty();
-        action("›", left + 28, footer, 18, () -> navigateHistory(forwardHistory, backHistory))
+        action("forward", "›", left + 28, footer, 18, () -> navigateHistory(forwardHistory, backHistory))
             .active = !forwardHistory.isEmpty();
-        action("⌂", left + 49, footer, 20, () -> go(new Location(null, null, 0)));
-        action("★", left + 71, footer, 22, this::bookmark);
-        action("×", left + panelWidth - 34, footer, 24, this::onClose);
+        action("home", "⌂", left + 49, footer, 20, () -> go(new Location(null, null, 0)));
+        action("bookmark", "★", left + 71, footer, 22, this::bookmark);
+        action("close", "×", left + panelWidth - 34, footer, 24, this::onClose);
         if (location.entry != null) {
             var entry = location.entry;
-            action("←", left + panelWidth - 94, footer, 24, () -> turn(-1)).active = location.page > 0;
-            action("→", left + panelWidth - 64, footer, 24, () -> turn(1)).active = location.page + 1 < entry.pages().size();
+            action("previous_page", "←", left + panelWidth - 94, footer, 24, () -> turn(-1)).active = location.page > 0;
+            action("next_page", "→", left + panelWidth - 64, footer, 24, () -> turn(1)).active = location.page + 1 < entry.pages().size();
             var page = entry.pages().get(location.page);
             if (page.type().equals("contents")) {
-                navigation(Component.translatable("screen.diversitycore.guidebook.contents"), left + 12, top + 32,
-                    panelWidth - 24, 20, () -> go(new Location(null, null, 0)));
+                var contents = region("contents_link", new Bounds(left + 12, top + 32, panelWidth - 24, 20), 64, 14);
+                contentsButton = contents;
+                navigation(Component.translatable("screen.diversitycore.guidebook.contents"), contents.x(), contents.y(),
+                    contents.width(), contents.height(), () -> go(new Location(null, null, 0)));
             }
             var external = page.url().flatMap(GuidebookScreen::httpsLink);
             boolean separateLinks = panelWidth < 320 && (page.link().isPresent() || external.isPresent());
             int linkRow = separateLinks ? footer - 22 : footer;
             int linkLeft = separateLinks ? left + 12 : left + 97;
-            if (separateLinks) pageBottom = linkRow - 3;
-            page.link().ifPresent(link -> action("↗", linkLeft, linkRow, 24, () -> openEntry(link)));
-            external.ifPresent(uri -> action("↗ URL", linkLeft + 29, linkRow, 46,
+            int defaultPageBottom = separateLinks ? linkRow - 3 : footer - 3;
+            body = region("body", new Bounds(left + 8, top + 34, panelWidth - 16, defaultPageBottom - top - 34), 110, 64);
+            page.link().ifPresent(link -> action("internal_link", "↗", linkLeft, linkRow, 24, () -> openEntry(link)));
+            external.ifPresent(uri -> action("external_link", "↗ URL", linkLeft + 29, linkRow, 46,
                 () -> net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, uri, false)));
             var type = Identifier.tryParse(page.type());
             var typed = TYPED_RENDERERS.get(type);
@@ -203,7 +233,8 @@ public final class GuidebookScreen extends Screen {
             return;
         }
         if (location.chapter == null) {
-            var search = new EditBox(font, left + 12, top + 34, panelWidth - 24, 18,
+            var bounds = region("search", new Bounds(left + 12, top + 34, panelWidth - 24, 18), 64, 14);
+            var search = new EditBox(font, bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                 Component.translatable("screen.diversitycore.guidebook.search"));
             search.setHint(Component.translatable("screen.diversitycore.guidebook.search"));
             search.setValue(query);
@@ -215,37 +246,42 @@ public final class GuidebookScreen extends Screen {
             });
             addRenderableWidget(search);
         }
-        int rows = Math.max(1, (panelHeight - 87) / 22);
+        var listBounds = region("list", new Bounds(left + 12, top + 56, panelWidth - 24, panelHeight - 87),
+            64, book.layout().rowHeight() + book.layout().rowGap());
         if (location.chapter == null && query.isBlank()) {
             var visible = book.chapters();
-            list(visible, rows, chapter -> label(chapter.title()), chapter -> go(new Location(chapter, null, 0)));
+            list(visible, listBounds, chapter -> label(chapter.title()), chapter -> go(new Location(chapter, null, 0)));
         } else {
             var entries = location.chapter == null
                 ? book.chapters().stream().flatMap(chapter -> chapter.entries().stream())
                     .filter(entry -> label(entry.title()).getString().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))
                     .toList()
                 : location.chapter.entries();
-            list(entries, rows, entry -> label(entry.title()), entry -> openEntry(entry.id()));
+            list(entries, listBounds, entry -> label(entry.title()), entry -> openEntry(entry.id()));
         }
     }
 
-    private <T> void list(List<T> values, int rows, java.util.function.Function<T, Component> name,
+    private <T> void list(List<T> values, Bounds bounds, java.util.function.Function<T, Component> name,
                           java.util.function.Consumer<T> select) {
+        int rowHeight = book.layout().rowHeight();
+        int rowStep = rowHeight + book.layout().rowGap();
+        int rows = Math.max(1, bounds.height() / rowStep);
         int page = Math.min(location.page, Math.max(0, (values.size() - 1) / rows));
         location = new Location(location.chapter, location.entry, page);
         int start = page * rows;
         for (int i = start; i < Math.min(values.size(), start + rows); i++) {
             var value = values.get(i);
-            navigation(name.apply(value), left + 12, top + 56 + (i - start) * 22,
-                panelWidth - 24, 19, () -> select.accept(value));
+            navigation(name.apply(value), bounds.x(), bounds.y() + (i - start) * rowStep,
+                bounds.width(), rowHeight, () -> select.accept(value));
         }
         int footer = top + panelHeight - 27;
-        action("←", left + panelWidth - 94, footer, 24, () -> turn(-1)).active = start > 0;
-        action("→", left + panelWidth - 64, footer, 24, () -> turn(1)).active = start + rows < values.size();
+        action("previous_page", "←", left + panelWidth - 94, footer, 24, () -> turn(-1)).active = start > 0;
+        action("next_page", "→", left + panelWidth - 64, footer, 24, () -> turn(1)).active = start + rows < values.size();
     }
 
-    private Button action(String text, int x, int y, int size, Runnable callback) {
-        return navigation(Component.literal(text), x, y, size, 20, callback);
+    private Button action(String key, String text, int x, int y, int size, Runnable callback) {
+        var bounds = region(key, new Bounds(x, y, size, 20), size, 14);
+        return navigation(Component.literal(text), bounds.x(), bounds.y(), bounds.width(), bounds.height(), callback);
     }
 
     private Button navigation(Component label, int x, int y, int width, int height, Runnable callback) {
@@ -259,12 +295,15 @@ public final class GuidebookScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-            if (navigationTexture == null) {
+            boolean highlighted = active && isHoveredOrFocused();
+            Identifier stateTexture = !active ? navigationDisabledTexture : highlighted ? navigationHoverTexture : null;
+            Identifier texture = stateTexture == null ? navigationTexture : stateTexture;
+            if (texture == null) {
                 super.extractContents(graphics, mouseX, mouseY, delta);
                 return;
             }
-            graphics.blit(navigationTexture, getX(), getY(), getRight(), getBottom(), 0, 1, 0, 1);
-            if (!active || isHoveredOrFocused()) {
+            graphics.blit(texture, getX(), getY(), getRight(), getBottom(), 0, 1, 0, 1);
+            if (stateTexture == null && (!active || highlighted)) {
                 graphics.fill(getX(), getY(), getRight(), getBottom(), active ? 0x33FFFFFF : 0x66000000);
             }
             extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
@@ -337,42 +376,55 @@ public final class GuidebookScreen extends Screen {
         var resources = minecraft.getResourceManager();
         var theme = book.theme();
         navigationTexture = theme.navigationButton().filter(texture -> resources.getResource(texture).isPresent()).orElse(null);
+        navigationHoverTexture = theme.navigationHover().filter(texture -> resources.getResource(texture).isPresent()).orElse(null);
+        navigationDisabledTexture = theme.navigationDisabled().filter(texture -> resources.getResource(texture).isPresent()).orElse(null);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xFF000000 | book.accent());
         theme.border().filter(texture -> resources.getResource(texture).isPresent())
             .ifPresent(texture -> graphics.blit(texture, left, top, left + panelWidth, top + panelHeight, 0, 1, 0, 1));
-        graphics.fill(left + 4, top + 4, left + panelWidth - 4, top + panelHeight - 4, PAPER);
+        graphics.fill(left + 4, top + 4, left + panelWidth - 4, top + panelHeight - 4, paperColor);
         theme.background().filter(texture -> resources.getResource(texture).isPresent()).ifPresent(texture ->
             graphics.blit(texture, left + 4, top + 4, left + panelWidth - 4, top + panelHeight - 4, 0, 1, 0, 1));
         var heading = location.entry != null ? label(location.entry.title())
             : location.chapter != null ? label(location.chapter.title()) : title;
-        graphics.centeredText(font, heading, width / 2, top + 14, INK);
+        var headingBounds = region("heading", new Bounds(left + 31, top + 14, panelWidth - 62, font.lineHeight), 48, font.lineHeight);
+        drawHeading(graphics, heading.getString(), headingBounds, headingColor);
         if (location.entry != null) extractPage(graphics, mouseX, mouseY);
         else if (location.chapter == null) {
             var icon = stack(book.icon());
-            if (!icon.isEmpty()) graphics.item(icon, left + 12, top + 8);
-            if (minecraft.getResourceManager().getResource(book.cover()).isPresent()) {
-                int x = left + panelWidth - 29;
-                graphics.blit(book.cover(), x, top + 8, x + 18, top + 26, 0, 1, 0, 1);
+            if (!icon.isEmpty()) {
+                var bounds = region("icon", new Bounds(left + 12, top + 8, 16, 16), 16, 16);
+                graphics.item(icon, bounds.centerX() - 8, bounds.y() + (bounds.height() - 16) / 2);
+            }
+            if (resources.getResource(book.cover()).isPresent()) {
+                var bounds = region("cover", new Bounds(left + panelWidth - 29, top + 8, 18, 18), 8, 8);
+                graphics.blit(book.cover(), bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), 0, 1, 0, 1);
             }
             String subtitle = label(book.subtitle()).getString();
             String author = label(book.author()).getString();
             if (!author.isBlank()) subtitle = subtitle.isBlank() ? author : subtitle + " · " + author;
             if (!subtitle.isBlank()) {
-                graphics.centeredText(font, font.plainSubstrByWidth(subtitle, panelWidth - 62), width / 2, top + 24, INK);
+                var bounds = region("subtitle", new Bounds(left + 31, top + 24, panelWidth - 62, font.lineHeight), 32, font.lineHeight);
+                drawHeading(graphics, subtitle, bounds, ink);
             }
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
+    private void drawHeading(GuiGraphicsExtractor graphics, String text, Bounds bounds, int color) {
+        graphics.centeredText(font, font.plainSubstrByWidth(text, bounds.width()), bounds.centerX(),
+            bounds.y() + (bounds.height() - font.lineHeight) / 2, color);
+    }
+
     private void extractPage(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         var page = location.entry.pages().get(location.page);
-        int line = top + 34;
-        graphics.enableScissor(left + 8, line, left + panelWidth - 8, pageBottom);
-        line -= scroll;
+        int textX = body.x() + 6;
+        int textWidth = body.width() - 12;
+        int line = body.y() - scroll;
+        graphics.enableScissor(body.x(), body.y(), body.right(), body.bottom());
         var renderer = activeRenderer;
         if (renderer != null) {
             try {
-                renderer.render(page, graphics, left + 14, line, panelWidth - 28, pageBottom - top - 34);
+                renderer.render(page, graphics, textX, line, textWidth, body.height());
             } finally {
                 graphics.disableScissor();
             }
@@ -384,8 +436,8 @@ public final class GuidebookScreen extends Screen {
                 var state = rendererForEntity.createRenderState(previewEntity, 0);
                 state.ageInTicks = (System.nanoTime() - openedAt) / 50_000_000F;
                 state.nameTag = null;
-                int size = Math.min(90, panelHeight / 2);
-                int x = width / 2 - size / 2;
+                int size = Math.min(textWidth, Math.min(90, panelHeight / 2));
+                int x = body.centerX() - size / 2;
                 var rotation = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateY((float) Math.PI / 5);
                 graphics.entity(state, size * 0.7F / Math.max(1, Math.max(state.boundingBoxHeight, state.boundingBoxWidth)),
                     new org.joml.Vector3f(0, state.boundingBoxHeight / 2, 0), rotation,
@@ -395,36 +447,38 @@ public final class GuidebookScreen extends Screen {
         }
         var reference = page.reference().orElse(null);
         if (reference != null && page.type().equals("image")) {
-            int size = Math.min(72, panelHeight / 3);
-            int x = width / 2 - size / 2;
+            int size = Math.min(textWidth, Math.min(72, panelHeight / 3));
+            int x = body.centerX() - size / 2;
             drawImage(graphics, reference, x, line, size);
             line += size + 6;
         }
         if (page.type().equals("gallery")) {
-            int size = Math.clamp((panelWidth - 32) / 3 - 4, 12, 72);
-            int columns = Math.max(1, (panelWidth - 28) / (size + 5));
+            int size = Math.clamp((textWidth - 4) / 3 - 4, 12, 72);
+            int columns = Math.max(1, textWidth / (size + 5));
             for (int index = 0; index < page.images().size(); index++) {
                 var image = page.images().get(index);
-                int x = left + 14 + (index % columns) * (size + 5);
+                int x = textX + (index % columns) * (size + 5);
                 int y = line + (index / columns) * (size + 5);
-                if (y + size < top + 34 || y >= pageBottom) continue;
+                if (y + size < body.y() || y >= body.bottom()) continue;
                 drawImage(graphics, image, x, y, size);
             }
             line += ((page.images().size() + columns - 1) / columns) * (size + 5);
         }
         if (page.type().equals("contents")) {
-            line += 24;
+            if (contentsButton != null && contentsButton.y() < body.y() + 24 && contentsButton.bottom() > body.y()) {
+                line += contentsButton.bottom() - body.y() + 6;
+            }
             for (var chapter : book.chapters()) {
-                graphics.text(font, label(chapter.title()), left + 14, line, INK, false);
+                graphics.text(font, label(chapter.title()), textX, line, ink, false);
                 line += font.lineHeight + 4;
             }
         }
         if (page.result().isPresent()) {
-            int base = left + 14;
+            int base = textX;
             for (int i = 0; i < page.ingredients().size(); i++) {
                 drawStack(graphics, stack(page.ingredients().get(i)), base + i % 3 * 18, line + i / 3 * 18, mouseX, mouseY);
             }
-            graphics.text(font, "→", base + 64, line + 4, INK, false);
+            graphics.text(font, "→", base + 64, line + 4, ink, false);
             var output = BuiltInRegistries.ITEM.getOptional(page.result().orElseThrow())
                 .map(item -> new ItemStack(item, page.resultCount())).orElse(ItemStack.EMPTY);
             drawStack(graphics, output, base + 82, line, mouseX, mouseY);
@@ -433,8 +487,8 @@ public final class GuidebookScreen extends Screen {
         if (reference != null && (page.type().equals("item") || page.type().equals("block"))) {
             var stack = BuiltInRegistries.ITEM.getOptional(reference).map(ItemStack::new).orElse(ItemStack.EMPTY);
             if (!stack.isEmpty()) {
-                graphics.item(stack, left + 14, line);
-                if (mouseX >= left + 14 && mouseX < left + 30 && mouseY >= line && mouseY < line + 16) {
+                graphics.item(stack, textX, line);
+                if (mouseX >= textX && mouseX < textX + 16 && mouseY >= line && mouseY < line + 16) {
                     graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY);
                 }
                 line += 20;
@@ -454,12 +508,12 @@ public final class GuidebookScreen extends Screen {
                         ? "screen.diversitycore.guidebook.hostile" : "screen.diversitycore.guidebook.passive"));
             });
         }
-        for (var text : font.split(description, panelWidth - 28)) {
-            graphics.text(font, text, left + 14, line, INK, false);
+        for (var text : font.split(description, textWidth)) {
+            graphics.text(font, text, textX, line, ink, false);
             line += font.lineHeight + 2;
         }
         graphics.disableScissor();
-        maxScroll = Math.max(0, line + scroll - pageBottom);
+        maxScroll = Math.max(0, line + scroll - body.bottom());
     }
 
     private void drawImage(GuiGraphicsExtractor graphics, Identifier image, int x, int y, int size) {
@@ -467,14 +521,15 @@ public final class GuidebookScreen extends Screen {
             graphics.blit(image, x, y, x + size, y + size, 0, 1, 0, 1);
         } else {
             graphics.fill(x, y, x + size, y + size, 0xFFD5BFA0);
-            graphics.centeredText(font, "?", x + size / 2, y + size / 2, INK);
+            graphics.centeredText(font, "?", x + size / 2, y + size / 2, ink);
         }
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (location.entry != null && maxScroll > 0 && x >= left && x < left + panelWidth
-            && y >= top && y < top + panelHeight) {
+        var area = book.layout().regions().containsKey("body") ? body : new Bounds(left, top, panelWidth, panelHeight);
+        if (location.entry != null && area != null && maxScroll > 0 && x >= area.x() && x < area.right()
+            && y >= area.y() && y < area.bottom()) {
             scroll = Math.clamp(scroll - (int) Math.round(vertical * 24), 0, maxScroll);
             return true;
         }

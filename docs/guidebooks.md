@@ -10,6 +10,13 @@
 give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_example:workshop"}]
 ```
 
+同一数据包还提供《原版武器手册》。它用分文件目录介绍钻石剑、钻石斧和弓的性能与用途，
+每个条目还附有原版合成页。装入数据包并重载后，执行下列命令并持书右键：
+
+```mcfunction
+give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_example:weapons"}]
+```
+
 Java 模组可在物品注册完成后调用
 `DatapackCatalog.createBookStack(Identifier.parse("mymod:engineer"))`，把返回的物品用于奖励、容器或创意栏。
 需要从已有物品读回 ID 时使用 `DatapackCatalog.bookId(stack)`。物品可先于服务端加载书本定义创建。
@@ -68,7 +75,12 @@ Java 模组可在物品注册完成后调用
   "theme": {
     "background": "mymod:textures/gui/guidebook/paper.png",
     "border": "mymod:textures/gui/guidebook/frame.png",
-    "navigation_button": "mymod:textures/gui/guidebook/button.png"
+    "navigation_button": "mymod:textures/gui/guidebook/button.png",
+    "navigation_hover": "mymod:textures/gui/guidebook/button_highlight.png",
+    "navigation_disabled": "mymod:textures/gui/guidebook/button_disabled.png",
+    "paper_color": "#f3ebd8",
+    "text_color": "#3c3227",
+    "heading_color": "#234640"
   }
 }
 ```
@@ -80,8 +92,53 @@ Java 模组可在物品注册完成后调用
 | `background` | 拉伸到边框内的整块纸面区域。透明部分显示默认纸面。 |
 | `border` | 贴图按整页拉伸，最外侧 4 个 GUI 像素显示边缘。边框内由纸面覆盖。透明边缘显示 `accent` 颜色。 |
 | `navigation_button` | 拉伸到目录、条目、翻页、书签和链接按钮。保留原版按钮文字、点击和键盘操作，高亮与禁用状态仍有区别。 |
+| `navigation_hover` | 鼠标悬停或键盘聚焦时使用。省略或缺失时，对普通按钮贴图加高亮。 |
+| `navigation_disabled` | 按钮禁用时使用。省略或缺失时，将普通按钮贴图压暗。 |
+| `paper_color`、`text_color`、`heading_color` | 用 `#RRGGBB` 指定纸面底色、正文和标题颜色。省略标题色时使用正文色。 |
 
 字段均可省略。缺失的贴图只影响它所在的位置，其余可用贴图仍照常显示。没有主题的旧手册沿用原版界面。客户端资源包重载后，当前打开的书会重新查找贴图。
+
+## 自定义布局
+
+在书本根对象中加入 `layout`。可只写需要调整的字段，省略的区域继续使用原来的位置。
+下面把搜索框和目录收窄，将正文放在内框中部，并把关闭按钮移到页脚最右侧。
+
+```json
+{
+  "layout": {
+    "width": 420,
+    "height": 270,
+    "row_height": 21,
+    "row_gap": 4,
+    "regions": {
+      "search": {"x": 8, "y": 20, "width": 84, "height": 8},
+      "list": {"x": 8, "y": 30, "width": 84, "height": 49},
+      "body": {"x": 8, "y": 19, "width": 84, "height": 60},
+      "close": {"x": 90, "y": 87, "width": 8, "height": 9}
+    }
+  }
+}
+```
+
+- `width` 和 `height` 是面板的最大尺寸，单位为 GUI 像素。范围分别为 260–720 和 180–480。窗口较小时，面板会缩到可用空间。
+- `row_height` 和 `row_gap` 是目录与条目列表的行高和间距，单位为 GUI 像素。范围分别为 16–40 和 0–16，默认分别是 19 和 3。
+- 区域的 `x`、`y`、`width`、`height` 用内框百分比表示，从左上角开始。宽和高应大于零，矩形须完整落在 0–100 的范围内。窗口太小时，装不下控件的自定义区域会回退到默认位置。
+- 同一屏幕上的区域应留出互不遮挡的空间。书签、返回和关闭仍使用原来的操作语义。Java 扩展页的 `PageControls` 坐标相对于实际正文区域。
+
+| 区域 | 用途 |
+|---|---|
+| `heading`、`subtitle`、`icon`、`cover` | 标题、副标题与作者、物品图标、封面贴图。 |
+| `search`、`list`、`body` | 搜索框、分类与条目列表、可滚动的正文裁剪区。 |
+| `back`、`forward`、`home`、`bookmark`、`close` | 历史、首页、书签和关闭按钮。 |
+| `previous_page`、`next_page` | 列表与条目页的翻页按钮。 |
+| `contents_link`、`internal_link`、`external_link` | 目录页入口、书内链接和外部链接按钮。 |
+
+示例包还附带一份 [测绘员手记](../examples/guidebook/data/diversitycore_example/diversitycore/books/surveyor.json)。
+安装同一个示例数据包后，使用下面的命令打开。颜色和布局都在一份 JSON 里，可以直接改来试用。
+
+```mcfunction
+give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_example:surveyor"}]
+```
 
 页面的 `type` 可为 `text`、`image`、`item`、`block`、`recipe`、`cooking` 或 `entity`。需要引用对象的类型通过 `reference` 指定资源 ID。配方由服务端按原版配方展示解析，展示代表性原料和产物。可用 `link` 跳转同一本手册的可见条目。有效的 HTTPS `url` 通过原版确认界面打开。条目可选 `required_item` 或 `condition`，玩家满足全部配置条件时才发送该条目。
 

@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,6 +19,8 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 @EventBusSubscriber(modid = "diversitycore_verification", value = Dist.CLIENT)
 public final class GuidebookClientApiVerification {
     private static final boolean ENABLED = Boolean.getBoolean("diversitycore.verifyBookApi");
+    private static final boolean WEAPON_DEMO = Boolean.getBoolean("diversitycore.verifyWeaponDemo");
+    private static final Identifier WEAPONS = Identifier.parse("diversitycore_example:weapons");
     private static boolean registered;
     private static boolean rendered;
     private static boolean acknowledged;
@@ -57,7 +60,7 @@ public final class GuidebookClientApiVerification {
             }, (quota, controls) -> controls.addButton(Component.literal("Apply"), 0, 20, 60, 20, GuidebookApiVerification.APPLY, quota));
             registered = true;
         }
-        if (++ticks > 600) throw new AssertionError("Guidebook API verification timed out in phase " + phase);
+        if (++ticks > (WEAPON_DEMO ? 900 : 600)) throw new AssertionError("Guidebook API verification timed out in phase " + phase);
         switch (phase) {
             case 0 -> {
                 if (DatapackCatalog.bookId(player.getMainHandItem()).filter(GuidebookApiVerification.BOOK::equals).isEmpty()) return;
@@ -139,10 +142,85 @@ public final class GuidebookClientApiVerification {
                 }
                 System.out.println("DCORE_GUIDEBOOK_LEGACY_AND_MISSING_THEME_FALLBACK");
                 phase = 10;
+                if (!WEAPON_DEMO) {
+                    client.stop();
+                    return;
+                }
+                if (client.gui.screen() instanceof GuidebookScreen book) book.onClose();
+                System.out.println("DCORE_WEAPON_DEMO_READY");
+            }
+            case 10 -> {
+                if (DatapackCatalog.bookId(player.getMainHandItem()).filter(WEAPONS::equals).isEmpty()) return;
+                client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                screenshotTick = ticks;
+                phase = 11;
+            }
+            case 11 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 250) return;
+                var close = button(book, "×");
+                int width = client.getWindow().getGuiScaledWidth();
+                int panel = Math.min(440, width - 12);
+                int expectedCloseX = (width - panel) / 2 + 4 + (panel - 8) * 90 / 100;
+                if (close.getX() != expectedCloseX) throw new AssertionError("Custom close position did not reach the client");
+                demoScreenshot(client, "01-contents");
+                screenshotTick = ticks;
+                phase = 12;
+            }
+            case 12 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                button(book, "近战武器").onPress(null);
+                button(book, "钻石斧");
+                button(book, "钻石剑").onPress(null);
+                screenshotTick = ticks;
+                phase = 13;
+            }
+            case 13 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                if (!button(book, "→").active) throw new AssertionError("The sword recipe page is missing");
+                demoScreenshot(client, "02-diamond-sword");
+                screenshotTick = ticks;
+                phase = 14;
+            }
+            case 14 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                button(book, "→").onPress(null);
+                if (!button(book, "←").active) throw new AssertionError("The sword recipe page did not open");
+                screenshotTick = ticks;
+                phase = 15;
+            }
+            case 15 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                demoScreenshot(client, "03-sword-recipe");
+                screenshotTick = ticks;
+                phase = 16;
+            }
+            case 16 -> {
+                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                button(book, "⌂").onPress(null);
+                button(book, "远程武器").onPress(null);
+                button(book, "弓").onPress(null);
+                screenshotTick = ticks;
+                phase = 17;
+            }
+            case 17 -> {
+                if (ticks - screenshotTick < 8) return;
+                demoScreenshot(client, "04-bow");
+                screenshotTick = ticks;
+                phase = 18;
+            }
+            case 18 -> {
+                if (ticks - screenshotTick < 20) return;
+                System.out.println("DCORE_WEAPON_DEMO_COMPLETE");
                 client.stop();
+                phase = 19;
             }
             default -> {}
         }
+    }
+
+    private static void demoScreenshot(Minecraft client, String page) {
+        Screenshot.grab(client.gameDirectory, "weapons-demo-" + page + ".png",
+            client.gameRenderer.mainRenderTarget(), 1, message -> System.out.println(message.getString()));
     }
 
     private static void openThemeFixture(String fields) {

@@ -121,6 +121,7 @@ neoForge {
             loadedMods = [mods.diversitycore, mods.diversitycore_verification]
             gameDirectory = layout.buildDirectory.dir('guidebook-api-client')
             systemProperty 'diversitycore.verifyBookApi', 'true'
+            systemProperty 'diversitycore.verifyWeaponDemo', providers.gradleProperty('dcoreVerifyWeaponDemo').getOrElse('false')
             programArguments.addAll '--username', 'DCoreTester', '--quickPlayMultiplayer', '127.0.0.1:25729'
             programArguments.addAll '--width', '960', '--height', '540'
             jvmArgument '-Xmx1200m'

@@ -1,0 +1,8 @@
+{
+  "id": "diversitycore_example:melee",
+  "title": "近战武器",
+  "entry_files": [
+    "sword",
+    "axe"
+  ]
+}
