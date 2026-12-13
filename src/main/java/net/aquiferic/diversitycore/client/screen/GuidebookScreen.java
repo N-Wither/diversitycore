@@ -124,6 +124,7 @@ public final class GuidebookScreen extends Screen {
     private int maxScroll;
     private int pageBottom;
     private PageRenderer activeRenderer;
+    private Identifier navigationTexture;
     private net.minecraft.world.entity.Entity previewEntity;
     private long openedAt = System.nanoTime();
 
@@ -179,9 +180,8 @@ public final class GuidebookScreen extends Screen {
             action("→", left + panelWidth - 64, footer, 24, () -> turn(1)).active = location.page + 1 < entry.pages().size();
             var page = entry.pages().get(location.page);
             if (page.type().equals("contents")) {
-                addRenderableWidget(Button.builder(Component.translatable("screen.diversitycore.guidebook.contents"),
-                    button -> go(new Location(null, null, 0)))
-                    .bounds(left + 12, top + 32, panelWidth - 24, 20).build());
+                navigation(Component.translatable("screen.diversitycore.guidebook.contents"), left + 12, top + 32,
+                    panelWidth - 24, 20, () -> go(new Location(null, null, 0)));
             }
             var external = page.url().flatMap(GuidebookScreen::httpsLink);
             boolean separateLinks = panelWidth < 320 && (page.link().isPresent() || external.isPresent());
@@ -236,8 +236,8 @@ public final class GuidebookScreen extends Screen {
         int start = page * rows;
         for (int i = start; i < Math.min(values.size(), start + rows); i++) {
             var value = values.get(i);
-            addRenderableWidget(Button.builder(name.apply(value), button -> select.accept(value))
-                .bounds(left + 12, top + 56 + (i - start) * 22, panelWidth - 24, 19).build());
+            navigation(name.apply(value), left + 12, top + 56 + (i - start) * 22,
+                panelWidth - 24, 19, () -> select.accept(value));
         }
         int footer = top + panelHeight - 27;
         action("←", left + panelWidth - 94, footer, 24, () -> turn(-1)).active = start > 0;
@@ -245,8 +245,30 @@ public final class GuidebookScreen extends Screen {
     }
 
     private Button action(String text, int x, int y, int size, Runnable callback) {
-        return addRenderableWidget(Button.builder(Component.literal(text), button -> callback.run())
-            .bounds(x, y, size, 20).build());
+        return navigation(Component.literal(text), x, y, size, 20, callback);
+    }
+
+    private Button navigation(Component label, int x, int y, int width, int height, Runnable callback) {
+        return addRenderableWidget(new NavigationButton(x, y, width, height, label, callback));
+    }
+
+    private final class NavigationButton extends Button.Plain {
+        private NavigationButton(int x, int y, int width, int height, Component label, Runnable callback) {
+            super(x, y, width, height, label, button -> callback.run(), DEFAULT_NARRATION);
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+            if (navigationTexture == null) {
+                super.extractContents(graphics, mouseX, mouseY, delta);
+                return;
+            }
+            graphics.blit(navigationTexture, getX(), getY(), getRight(), getBottom(), 0, 1, 0, 1);
+            if (!active || isHoveredOrFocused()) {
+                graphics.fill(getX(), getY(), getRight(), getBottom(), active ? 0x33FFFFFF : 0x66000000);
+            }
+            extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+        }
     }
 
     private void openEntry(Identifier id) {
@@ -311,8 +333,16 @@ public final class GuidebookScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        // 每帧读取当前资源包，已打开的书也能随资源包重载切换贴图。
+        var resources = minecraft.getResourceManager();
+        var theme = book.theme();
+        navigationTexture = theme.navigationButton().filter(texture -> resources.getResource(texture).isPresent()).orElse(null);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xFF000000 | book.accent());
+        theme.border().filter(texture -> resources.getResource(texture).isPresent())
+            .ifPresent(texture -> graphics.blit(texture, left, top, left + panelWidth, top + panelHeight, 0, 1, 0, 1));
         graphics.fill(left + 4, top + 4, left + panelWidth - 4, top + panelHeight - 4, PAPER);
+        theme.background().filter(texture -> resources.getResource(texture).isPresent()).ifPresent(texture ->
+            graphics.blit(texture, left + 4, top + 4, left + panelWidth - 4, top + panelHeight - 4, 0, 1, 0, 1));
         var heading = location.entry != null ? label(location.entry.title())
             : location.chapter != null ? label(location.chapter.title()) : title;
         graphics.centeredText(font, heading, width / 2, top + 14, INK);

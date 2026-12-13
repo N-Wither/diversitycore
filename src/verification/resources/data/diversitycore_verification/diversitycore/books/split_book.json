@@ -3,6 +3,11 @@
   "title": "Split book",
   "icon": "minecraft:book",
   "cover": "minecraft:textures/item/book.png",
+  "theme": {
+    "background": "diversitycore_verification:textures/gui/theme/background.png",
+    "border": "diversitycore_verification:textures/gui/theme/border.png",
+    "navigation_button": "diversitycore_verification:textures/gui/theme/navigation.png"
+  },
   "chapters": [
     {
       "id": "diversitycore_verification:introduction",

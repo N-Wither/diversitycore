@@ -59,6 +59,30 @@ Java 模组可在物品注册完成后调用
 条目可用 `advancement` 直接声明原版进度 ID。进度未完成或不存在时，该条目不会发送给该玩家。
 `advancement`、`required_item` 和 `condition` 可以组合，玩家须同时满足所有已声明条件。
 
+## 手册主题
+
+在手册根对象中可选地加入以下字段：
+
+```json
+{
+  "theme": {
+    "background": "mymod:textures/gui/guidebook/paper.png",
+    "border": "mymod:textures/gui/guidebook/frame.png",
+    "navigation_button": "mymod:textures/gui/guidebook/button.png"
+  }
+}
+```
+
+将 PNG 放入客户端资源包或模组 JAR 内的 `assets/mymod/textures/gui/guidebook/`。数据包只填写资源 ID。
+
+| 字段 | 绘制位置 |
+|---|---|
+| `background` | 拉伸到边框内的整块纸面区域。透明部分显示默认纸面。 |
+| `border` | 贴图按整页拉伸，最外侧 4 个 GUI 像素显示边缘。边框内由纸面覆盖。透明边缘显示 `accent` 颜色。 |
+| `navigation_button` | 拉伸到目录、条目、翻页、书签和链接按钮。保留原版按钮文字、点击和键盘操作，高亮与禁用状态仍有区别。 |
+
+字段均可省略。缺失的贴图只影响它所在的位置，其余可用贴图仍照常显示。没有主题的旧手册沿用原版界面。客户端资源包重载后，当前打开的书会重新查找贴图。
+
 页面的 `type` 可为 `text`、`image`、`item`、`block`、`recipe`、`cooking` 或 `entity`。需要引用对象的类型通过 `reference` 指定资源 ID。配方由服务端按原版配方展示解析，展示代表性原料和产物。可用 `link` 跳转同一本手册的可见条目。有效的 HTTPS `url` 通过原版确认界面打开。条目可选 `required_item` 或 `condition`，玩家满足全部配置条件时才发送该条目。
 
 配方页按原版配方显示产物数量。实体页引用已注册的实体类型，例如 `minecraft:rabbit`，客户端显示其名称和 3D 预览。作者提供的正文可保持独立翻译键。

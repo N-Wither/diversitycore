@@ -52,6 +52,8 @@ final class GuidebookApiVerification {
         var server = helper.getLevel().getServer();
         var book = DatapackCatalog.book(server, BOOK).orElseThrow();
         var legacy = DatapackCatalog.book(server, id("journal")).orElseThrow();
+        helper.assertValueEqual(legacy.theme(), net.aquiferic.diversitycore.api.datapack.GuidebookTheme.DEFAULT,
+            "Legacy inline book keeps the default theme");
         helper.assertValueEqual(legacy.chapters().getFirst().entries().getLast().pages().getFirst().type(),
             id("note").toString(), "Legacy inline definition and custom page registration remain readable");
         var stack = DatapackCatalog.createBookStack(BOOK);
@@ -85,6 +87,9 @@ final class GuidebookApiVerification {
             helper.assertTrue(advancement != null, "Fixture advancement loaded through the vanilla manager");
             player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT));
             var locked = Guidebooks.snapshot(player, BOOK);
+            helper.assertValueEqual(locked.theme(), book.theme(), "Server sends theme IDs with the filtered snapshot");
+            helper.assertTrue(locked.theme().background().isPresent() && locked.theme().border().isPresent()
+                && locked.theme().navigationButton().isPresent(), "All three configurable theme slots load");
             helper.assertValueEqual(locked.chapters().getLast().entries().size(), 1, "Item alone cannot bypass the advancement");
             var lockedToken = GuidebookInteractions.open(player, BOOK, book, locked);
             player.getAdvancements().award(advancement, "manual");

@@ -7,10 +7,16 @@ import net.minecraft.resources.Identifier;
 
 /** 手册元数据和作者声明的分类顺序。 */
 public record GuidebookDefinition(String title, String subtitle, String author, Identifier icon,
-                                  Identifier cover, List<Identifier> categories, List<GuidebookChapter> chapters, int accent) {
+                                  Identifier cover, List<Identifier> categories, List<GuidebookChapter> chapters, int accent,
+                                  GuidebookTheme theme) {
     public GuidebookDefinition {
         categories = List.copyOf(categories);
         chapters = List.copyOf(chapters);
+    }
+
+    public GuidebookDefinition(String title, String subtitle, String author, Identifier icon, Identifier cover,
+                               List<Identifier> categories, List<GuidebookChapter> chapters, int accent) {
+        this(title, subtitle, author, icon, cover, categories, chapters, accent, GuidebookTheme.DEFAULT);
     }
 
     public static final Codec<GuidebookDefinition> CODEC = RecordCodecBuilder.<GuidebookDefinition>create(builder -> builder.group(
@@ -22,9 +28,10 @@ public record GuidebookDefinition(String title, String subtitle, String author, 
         Identifier.CODEC.fieldOf("cover").forGetter(GuidebookDefinition::cover),
         Identifier.CODEC.listOf(0, 128).optionalFieldOf("categories", List.of()).forGetter(GuidebookDefinition::categories),
         GuidebookChapter.CODEC.listOf(0, 32).optionalFieldOf("chapters", List.of()).forGetter(GuidebookDefinition::chapters),
-        Codec.intRange(0, 0xFFFFFF).optionalFieldOf("accent", 0x41664E).forGetter(GuidebookDefinition::accent)
-    ).apply(builder, (schema, title, subtitle, author, icon, cover, categories, chapters, accent) ->
-        new GuidebookDefinition(title, subtitle, author, icon, cover, categories, chapters, accent)))
+        Codec.intRange(0, 0xFFFFFF).optionalFieldOf("accent", 0x41664E).forGetter(GuidebookDefinition::accent),
+        GuidebookTheme.CODEC.optionalFieldOf("theme", GuidebookTheme.DEFAULT).forGetter(GuidebookDefinition::theme)
+    ).apply(builder, (schema, title, subtitle, author, icon, cover, categories, chapters, accent, theme) ->
+        new GuidebookDefinition(title, subtitle, author, icon, cover, categories, chapters, accent, theme)))
         .validate(GuidebookDefinition::rejectDuplicateIds);
 
     private static com.mojang.serialization.DataResult<GuidebookDefinition> rejectDuplicateIds(GuidebookDefinition book) {

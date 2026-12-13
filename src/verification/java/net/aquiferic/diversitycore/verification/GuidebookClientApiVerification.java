@@ -25,6 +25,9 @@ public final class GuidebookClientApiVerification {
     private static int screenshotTick;
     private static int phase;
     private static int ticks;
+    private record ThemeColors(int background, int border, int button) {}
+    private static volatile ThemeColors capturedTheme;
+    private static ThemeColors legacyTheme;
 
     private GuidebookClientApiVerification() {}
 
@@ -71,14 +74,19 @@ public final class GuidebookClientApiVerification {
                 phase = 2;
             }
             case 2 -> {
-                if (!rabbitRendered) return;
+                if (!rabbitRendered || !(client.gui.screen() instanceof GuidebookScreen book)) return;
                 Screenshot.grab(client, false);
+                captureTheme(client, book);
                 screenshotTick = ticks;
                 System.out.println("DCORE_GUIDEBOOK_VANILLA_PREVIEW");
                 phase = 3;
             }
             case 3 -> {
-                if (ticks - screenshotTick < 6 || !(client.gui.screen() instanceof GuidebookScreen book)) return;
+                if (ticks - screenshotTick < 6 || capturedTheme == null || !(client.gui.screen() instanceof GuidebookScreen book)) return;
+                if (!capturedTheme.equals(new ThemeColors(0xFF0000, 0x00FF00, 0x0000FF))) {
+                    throw new AssertionError("Expected all three theme textures in the rendered frame: " + capturedTheme);
+                }
+                System.out.println("DCORE_GUIDEBOOK_FULL_THEME");
                 button(book, "⌂").onPress(null);
                 button(book, "Workshop").onPress(null);
                 button(book, "Control").onPress(null);
@@ -94,11 +102,74 @@ public final class GuidebookClientApiVerification {
             case 5 -> {
                 if (!acknowledged) return;
                 System.out.println("DCORE_GUIDEBOOK_TYPED_ACTION_ROUND_TRIP");
-                client.stop();
+                openThemeFixture("");
+                screenshotTick = ticks;
                 phase = 6;
+            }
+            case 6 -> {
+                if (ticks - screenshotTick < 6 || !(client.gui.screen() instanceof GuidebookScreen book)) return;
+                captureTheme(client, book);
+                phase = 7;
+            }
+            case 7 -> {
+                if (capturedTheme == null) return;
+                legacyTheme = capturedTheme;
+                if (legacyTheme.background() != 0xF3E6C6 || legacyTheme.border() != 0x41664E) {
+                    throw new AssertionError("Legacy handbooks should retain the default palette: " + legacyTheme);
+                }
+                openThemeFixture("""
+                    ,"theme":{
+                        "background":"diversitycore_verification:textures/gui/theme/background.png",
+                        "border":"diversitycore_verification:textures/gui/theme/missing_border.png",
+                        "navigation_button":"diversitycore_verification:textures/gui/theme/missing_button.png"
+                    }
+                    """);
+                screenshotTick = ticks;
+                phase = 8;
+            }
+            case 8 -> {
+                if (ticks - screenshotTick < 6 || !(client.gui.screen() instanceof GuidebookScreen book)) return;
+                captureTheme(client, book);
+                phase = 9;
+            }
+            case 9 -> {
+                if (capturedTheme == null) return;
+                if (!capturedTheme.equals(new ThemeColors(0xFF0000, legacyTheme.border(), legacyTheme.button()))) {
+                    throw new AssertionError("Missing theme textures should fall back independently: " + capturedTheme);
+                }
+                System.out.println("DCORE_GUIDEBOOK_LEGACY_AND_MISSING_THEME_FALLBACK");
+                phase = 10;
+                client.stop();
             }
             default -> {}
         }
+    }
+
+    private static void openThemeFixture(String fields) {
+        GuidebookScreen.open(new net.aquiferic.diversitycore.network.GuidebookOpenPayload(
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("diversitycore_verification", "theme_probe"),
+            """
+            {"schema":1,"title":"Theme probe","icon":"minecraft:book","cover":"minecraft:textures/item/book.png"
+            """ + fields + "}"));
+    }
+
+    private static void captureTheme(Minecraft client, GuidebookScreen book) {
+        capturedTheme = null;
+        int width = client.getWindow().getGuiScaledWidth();
+        int height = client.getWindow().getGuiScaledHeight();
+        int left = (width - Math.min(380, width - 12)) / 2;
+        int top = (height - Math.min(248, height - 12)) / 2;
+        var close = button(book, "×");
+        int buttonX = close.getX() + 4;
+        int buttonY = close.getY() + 4;
+        Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
+            try (image) {
+                int scale = client.getWindow().getGuiScale();
+                capturedTheme = new ThemeColors(image.getPixel((left + 8) * scale, (top + 90) * scale) & 0xFFFFFF,
+                    image.getPixel((left + 1) * scale, (top + 90) * scale) & 0xFFFFFF,
+                    image.getPixel(buttonX * scale, buttonY * scale) & 0xFFFFFF);
+            }
+        });
     }
 
     private static Button button(GuidebookScreen book, String label) {
