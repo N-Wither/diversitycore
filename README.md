@@ -8,6 +8,7 @@ A mod to accelerate my mod developing.
 - [Item, block and fluid registration API](docs/registry.md) with [KubeJS](https://kubejs.com)-style declarations and data generation
 - [Item tooltip API](docs/tooltips.md) for adding text by item ID, with keyboard controls and item component values
 - [Recipe API](docs/recipes.md): fluent crafting, cooking, stonecutting and smithing declarations with generated unlock advancements
+- [Interactive guidebooks](docs/guidebooks.md) with split data files, advancement locks, recipes, bookmarks, and [typed page extensions](docs/datapack-api.md)
 - [Machine and recipe viewer APIs](docs/machines.md) with a fuel generator and optional JEI integration
 - [Crop registration](docs/crops.md): staged growth, two-block crops, substrate tags, shallow-water planting, generated seeds and loot
 - A wrench: right-click to rotate blocks tagged `diversitycore:wrench_rotatable`; Shift + right-click to dismantle blocks tagged `diversitycore:wrench_breakable` (see [wrench usage](docs/wrench.md))

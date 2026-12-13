@@ -29,6 +29,9 @@ public final class DiversityCoreClient {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         bus.addListener(DiversityCoreClient::registerScreens);
+        bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) ->
+            event.register(net.aquiferic.diversitycore.network.GuidebookOpenPayload.TYPE,
+                (payload, context) -> net.aquiferic.diversitycore.client.screen.GuidebookScreen.open(payload)));
         bus.addListener(EventPriority.LOWEST, DiversityCoreClient::registerFruitLeafTints);
         TooltipEvents.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RecipeViewerSync.clearClientSession());

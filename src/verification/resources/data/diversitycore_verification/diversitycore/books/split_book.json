@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "title": "Split book",
+  "icon": "minecraft:book",
+  "cover": "minecraft:textures/item/book.png",
+  "chapters": [
+    {
+      "id": "diversitycore_verification:introduction",
+      "title": "Introduction",
+      "entries": [
+        {
+          "id": "diversitycore_verification:rabbit",
+          "title": "Rabbit",
+          "pages": [{"type": "entity", "reference": "minecraft:rabbit", "text": "A rabbit shown using its registered renderer."}]
+        }
+      ]
+    }
+  ],
+  "category_files": ["workshop"]
+}

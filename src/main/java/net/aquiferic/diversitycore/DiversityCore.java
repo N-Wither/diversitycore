@@ -20,6 +20,7 @@ public final class DiversityCore {
         LOGGER.info("[Diversity Core] Registering contents...");
         container.registerConfig(ModConfig.Type.LOCAL, CommonConfig.SPEC);
         ModRegistries.register(modEventBus);
+        net.aquiferic.diversitycore.datapack.Guidebooks.register(modEventBus);
         ModCommands.register(NeoForge.EVENT_BUS);
     }
 }

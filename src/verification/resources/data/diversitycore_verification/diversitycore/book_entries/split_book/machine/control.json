@@ -1,0 +1,9 @@
+{
+  "id": "diversitycore_verification:split_control",
+  "title": "Control",
+  "required_item": "minecraft:iron_ingot",
+  "advancement": "diversitycore_verification:guidebook_access",
+  "pages": [
+    {"type": "diversitycore_verification:machine_page", "data": {"quota": 2}}
+  ]
+}

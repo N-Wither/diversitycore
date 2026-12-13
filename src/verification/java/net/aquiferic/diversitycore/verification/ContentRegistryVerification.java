@@ -34,6 +34,7 @@ public final class ContentRegistryVerification {
     public ContentRegistryVerification(IEventBus bus) {
         PowerBankVerification.register(bus);
         CommandVerification.register(bus);
+        GuidebookApiVerification.register(bus);
         WrenchVerification.register(bus);
         WarmedVerification.register(bus);
         declarationsStayDeferred();

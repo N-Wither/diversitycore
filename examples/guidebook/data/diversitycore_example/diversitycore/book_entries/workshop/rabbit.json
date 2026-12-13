@@ -1,0 +1,7 @@
+{
+  "id": "diversitycore_example:rabbit",
+  "title": "Rabbit",
+  "pages": [
+    {"type": "entity", "reference": "minecraft:rabbit", "text": "Look for rabbits in deserts and snowy biomes."}
+  ]
+}

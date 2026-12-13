@@ -105,6 +105,28 @@ neoForge {
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
+        guidebookApiDedicatedVerification {
+            server()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('guidebook-api-server')
+            programArgument '--nogui'
+            jvmArgument '-Xmx1G'
+            disableIdeRun()
+        }
+
+        guidebookClientVerification {
+            client()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('guidebook-api-client')
+            systemProperty 'diversitycore.verifyBookApi', 'true'
+            programArguments.addAll '--username', 'DCoreTester', '--quickPlayMultiplayer', '127.0.0.1:25729'
+            programArguments.addAll '--width', '960', '--height', '540'
+            jvmArgument '-Xmx1200m'
+            disableIdeRun()
+        }
+
         apiVerification {
             serverData()
             sourceSet = sourceSets.verification
