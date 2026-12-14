@@ -32,6 +32,10 @@ public final class DatapackCatalog {
         return Optional.ofNullable(entities(server).get(id));
     }
 
+    public static Optional<net.minecraft.world.item.ItemStack> spawnEgg(MinecraftServer server, Identifier id) {
+        return entity(server, id).map(definition -> definition.spawnEgg().create(id, definition.name()));
+    }
+
     public static Optional<GuidebookDefinition> book(MinecraftServer server, Identifier id) {
         return Optional.ofNullable(books(server).get(id));
     }

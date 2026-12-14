@@ -32,6 +32,11 @@ public final class DiversityCoreClient {
             event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(DiversityCore.MODID, "entity_animations"),
                 net.aquiferic.diversitycore.client.renderer.DatapackAnimations.INSTANCE));
         bus.addListener(DiversityCoreClient::registerScreens);
+        bus.addListener(CreativeSpawnEggs::build);
+        bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) ->
+            event.register(net.aquiferic.diversitycore.network.SpawnEggPayload.TYPE,
+                (payload, context) -> CreativeSpawnEggs.accept(payload)));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> CreativeSpawnEggs.clear());
         bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) ->
             event.register(net.aquiferic.diversitycore.network.EntityVisualPayload.TYPE,
                 (payload, context) -> net.aquiferic.diversitycore.client.renderer.DatapackModels.accept(payload)));

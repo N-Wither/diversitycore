@@ -24,6 +24,8 @@
   "gui.diversitycore.machine.redstone": "Redstone Control",
   "gui.diversitycore.remaining_burn_time": "Remaining burn time: %s ticks",
   "entity.diversitycore.thunder_ridge": "Thunder Ridge Dragon",
+  "item.diversitycore.spawn_egg.format": "%s Spawn Egg",
+  "item.diversitycore.thunder_ridge_spawn_egg": "Thunder Ridge Dragon Spawn Egg",
   "item.diversitycore.salt": "Salt",
   "item.diversitycore.wrench": "Wrench",
   "itemGroup.diversitycore": "Diversity Core",

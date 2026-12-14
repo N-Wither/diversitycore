@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = "diversitycore_verification", value = Dist.CLIENT)
 public final class DatapackWorldVerification {
     private static int entityTicks;
+    private static int creativeTicks;
     private static int bookTicks;
     private static GuidebookReloadVerification reload;
     private static final WorldCombatVerification COMBAT = new WorldCombatVerification();
@@ -32,6 +33,15 @@ public final class DatapackWorldVerification {
             var animations = net.aquiferic.diversitycore.client.renderer.DatapackAnimations.INSTANCE.find(id);
             if (model != null && model.root().hasChild("orb") && animations != null && animations.clips().containsKey("glide")
                 && animations.layers().size() == 1 && animations.transitionTicks() == 5) {
+                if (creativeTicks++ == 0) {
+                    client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(
+                        player, client.level.enabledFeatures(), false));
+                    return;
+                }
+                if (creativeTicks < 10) return;
+                if (Boolean.getBoolean("diversitycore.verifyEggReload")
+                    && !CreativeEggChecks.reloadComplete(client, creativeTicks)) return;
+                CreativeEggChecks.verify(client);
                 VisualChecks.verify(model, animations);
                 var dragon = net.minecraft.resources.Identifier.parse("diversitycore:thunder_ridge");
                 var mesh = net.aquiferic.diversitycore.client.renderer.DatapackModels.INSTANCE.find(dragon);

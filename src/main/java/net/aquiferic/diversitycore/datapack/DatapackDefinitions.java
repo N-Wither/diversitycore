@@ -2,6 +2,7 @@ package net.aquiferic.diversitycore.datapack;
 
 import java.util.Map;
 import net.aquiferic.diversitycore.network.EntityVisualPayload;
+import net.aquiferic.diversitycore.network.SpawnEggPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.serialization.Codec;
 import net.aquiferic.diversitycore.DiversityCore;
@@ -75,6 +76,15 @@ public final class DatapackDefinitions {
 
     @SubscribeEvent
     static void reloaded(OnDatapackSyncEvent event) {
+        var eggs = entities(event.getPlayerList().getServer()).entrySet().stream()
+            .sorted(java.util.Map.Entry.comparingByKey())
+            .map(entry -> entry.getValue().spawnEgg().create(entry.getKey(), entry.getValue().name())).toList();
+        event.getRelevantPlayers().filter(player -> player.connection.hasChannel(SpawnEggPayload.TYPE)).forEach(player -> {
+            for (int i = 0; i == 0 || i < eggs.size(); i += SpawnEggPayload.BATCH) {
+                int end = Math.min(eggs.size(), i + SpawnEggPayload.BATCH);
+                PacketDistributor.sendToPlayer(player, new SpawnEggPayload(i == 0, end == eggs.size(), eggs.subList(i, end)));
+            }
+        });
         var visuals = event.getPlayerList().getServer().getServerResources().managers().getListener(VISUALS);
         event.getRelevantPlayers().filter(player -> player.connection.hasChannel(EntityVisualPayload.TYPE))
             .forEach(player -> {

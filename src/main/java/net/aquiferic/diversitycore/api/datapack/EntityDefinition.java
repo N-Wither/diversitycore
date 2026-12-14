@@ -14,7 +14,16 @@ public record EntityDefinition(String name, double health, double movementSpeed,
                                java.util.Optional<Identifier> lootTable,
                                java.util.Optional<EntitySpawnRules> naturalSpawn, java.util.Optional<EntityBehavior> behavior,
                                java.util.Map<Identifier, com.mojang.serialization.Dynamic<?>> extensions,
-                               EntityAppearance appearance, Optional<MobCategory> category) {
+                               EntityAppearance appearance, Optional<MobCategory> category, SpawnEggDefinition spawnEgg) {
+    public EntityDefinition(String name, double health, double movementSpeed, double damage, float width, float height,
+                            Identifier model, Identifier texture, Identifier animations, boolean hostile, int experience,
+                            Optional<Identifier> lootTable, Optional<EntitySpawnRules> naturalSpawn, Optional<EntityBehavior> behavior,
+                            java.util.Map<Identifier, com.mojang.serialization.Dynamic<?>> extensions, EntityAppearance appearance,
+                            Optional<MobCategory> category) {
+        this(name, health, movementSpeed, damage, width, height, model, texture, animations, hostile, experience,
+            lootTable, naturalSpawn, behavior, extensions, appearance, category, SpawnEggDefinition.DEFAULT);
+    }
+
     public EntityDefinition {
         extensions = copyExtensions(extensions);
     }
@@ -60,10 +69,11 @@ public record EntityDefinition(String name, double health, double movementSpeed,
         return category.orElse(hostile ? MobCategory.MONSTER : MobCategory.CREATURE);
     }
 
-    private record Presentation(EntityAppearance appearance, Optional<MobCategory> category) {
+    private record Presentation(EntityAppearance appearance, Optional<MobCategory> category, SpawnEggDefinition egg) {
         private static final MapCodec<Presentation> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
             EntityAppearance.CODEC.optionalFieldOf("appearance", EntityAppearance.DEFAULT).forGetter(Presentation::appearance),
-            MobCategory.CODEC.optionalFieldOf("category").forGetter(Presentation::category)
+            MobCategory.CODEC.optionalFieldOf("category").forGetter(Presentation::category),
+            SpawnEggDefinition.CODEC.optionalFieldOf("spawn_egg", SpawnEggDefinition.DEFAULT).forGetter(Presentation::egg)
         ).apply(builder, Presentation::new));
     }
 
@@ -83,11 +93,11 @@ public record EntityDefinition(String name, double health, double movementSpeed,
         EntitySpawnRules.CODEC.optionalFieldOf("natural_spawn").forGetter(EntityDefinition::naturalSpawn),
         EntityBehavior.CODEC.optionalFieldOf("behavior").forGetter(EntityDefinition::behavior),
         EntityDefinitionExtensions.CODEC.optionalFieldOf("extensions", java.util.Map.of()).forGetter(EntityDefinition::extensions),
-        Presentation.CODEC.forGetter(definition -> new Presentation(definition.appearance(), definition.category()))
+        Presentation.CODEC.forGetter(definition -> new Presentation(definition.appearance(), definition.category(), definition.spawnEgg()))
     ).apply(builder, (name, health, movementSpeed, damage, width, height, model, texture, animations, hostile, experience,
                       lootTable, naturalSpawn, behavior, extensions, presentation) ->
         new EntityDefinition(name, health, movementSpeed, damage, width, height, model, texture, animations, hostile,
-            experience, lootTable, naturalSpawn, behavior, extensions, presentation.appearance(), presentation.category())));
+            experience, lootTable, naturalSpawn, behavior, extensions, presentation.appearance(), presentation.category(), presentation.egg())));
 
     public static final Codec<EntityDefinition> CODEC = RecordCodecBuilder.create(builder -> builder.group(
         Codec.intRange(1, 1).fieldOf("schema").forGetter(definition -> 1),

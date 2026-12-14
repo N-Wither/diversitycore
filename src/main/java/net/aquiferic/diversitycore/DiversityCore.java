@@ -24,6 +24,10 @@ public final class DiversityCore {
             event.registrar("1").optional().playToClient(
                 net.aquiferic.diversitycore.network.EntityVisualPayload.TYPE,
                 net.aquiferic.diversitycore.network.EntityVisualPayload.CODEC));
+        modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) ->
+            event.registrar("1").optional().playToClient(
+                net.aquiferic.diversitycore.network.SpawnEggPayload.TYPE,
+                net.aquiferic.diversitycore.network.SpawnEggPayload.CODEC));
         net.aquiferic.diversitycore.datapack.DatapackEntities.register(modEventBus);
         net.aquiferic.diversitycore.datapack.Guidebooks.register(modEventBus);
         ModCommands.register(NeoForge.EVENT_BUS);

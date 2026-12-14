@@ -16,6 +16,26 @@
 
 ![雷脊龙模型预览](../examples/blockbench/Leijilong.png)
 
+## 自动刷怪蛋
+
+进入世界后按 E，打开原版「刷怪蛋」分类，或在搜索页输入生物名称，例如「雷脊龙」。在有空间的地面上右键即可生成。内置生物不需要安装样品包。
+
+每个有效的生物定义默认生成一枚蛋。省略 `spawn_egg` 时，名称由生物名和本地化的刷怪蛋格式组成，外观沿用通用蛋。可在实体 JSON 顶层添加以下字段，两个子字段均可单独使用。
+
+```json
+{
+  "spawn_egg": {
+    "name": "item.diversitycore.thunder_ridge_spawn_egg",
+    "model": "diversitycore:thunder_ridge_spawn_egg"
+  }
+}
+```
+
+- `name` 可用翻译键或直接写「雷脊龙刷怪蛋」。自定义名称会替换整个默认名称。
+- `model` 是物品模型 ID。资源包按原版规则提供[物品定义](../src/main/resources/assets/diversitycore/items/thunder_ridge_spawn_egg.json)、[模型](../src/main/resources/assets/diversitycore/models/item/thunder_ridge_spawn_egg.json)和 [PNG 贴图](../src/main/resources/assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png)。只替换雷脊龙蛋的贴图时，在资源包覆盖 `assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png` 即可。自定义资源需在客户端安装。
+- 数据包重载后重新打开创造栏即可看到新目录。资源包更改用 F3+T 重载。已取到手中的蛋保留原物品组件，服务端使用时会重新检查目标生物是否存在。
+- 所有变体共用 `diversitycore:datapack_spawn_egg`，使用 `minecraft:custom_data.entity` 区分目标。原有命令创建的蛋继续有效。
+
 ## 独立样品
 
 森林精灵、灯翼鳐和翡翠精灵仅随样品包加载。

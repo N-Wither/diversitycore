@@ -145,6 +145,17 @@ final class DatapackVerification {
         var block = helper.absolutePos(local);
         var hit = new BlockHitResult(Vec3.atCenterOf(block).add(0, 0.5, 0), Direction.UP, block, false);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var dragonId = Identifier.parse("diversitycore:thunder_ridge");
+        var generated = DatapackCatalog.spawnEgg(level.getServer(), dragonId).orElseThrow();
+        helper.assertValueEqual(generated.get(DataComponents.ITEM_MODEL),
+            Identifier.parse("diversitycore:thunder_ridge_spawn_egg"), "Custom egg model");
+        helper.assertTrue(generated.getItem().useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND,
+            generated, hit)).consumesAction(), "Automatically generated egg spawns the dragon");
+        var dragon = level.getEntitiesOfClass(DatapackMob.class, new AABB(block.above())).getFirst();
+        helper.assertValueEqual(dragon.logicalId().orElseThrow(), dragonId, "Generated egg binds correct ID");
+        dragon.discard();
+        helper.assertTrue(DatapackCatalog.spawnEgg(level.getServer(), Identifier.parse(MOD_ID + ":missing")).isEmpty(),
+            "Unknown definitions cannot create eggs");
         var egg = new ItemStack(DatapackEntities.SPAWN_EGG.get(), 2);
         var tag = new CompoundTag();
         tag.putString("entity", MOD_ID + ":missing");
