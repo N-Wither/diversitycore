@@ -11,7 +11,7 @@ give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_examp
 ```
 
 同一数据包还提供《原版武器手册》。它用分文件目录介绍钻石剑、钻石斧和弓的性能与用途，
-每个条目还附有原版合成页。装入数据包并重载后，执行下列命令并持书右键：
+每个条目还附有原版合成页。要启用插画主题，请将 [演示资源包](../examples/guidebook/weapons-resource-pack) 单独复制到客户端的 `resourcepacks` 目录并启用。未启用时，手册仍可使用，界面回退到基础纸面与按钮。装入数据包并重载后，执行下列命令并持书右键：
 
 ```mcfunction
 give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_example:weapons"}]

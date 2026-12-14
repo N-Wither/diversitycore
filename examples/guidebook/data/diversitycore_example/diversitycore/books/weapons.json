@@ -6,10 +6,10 @@
   "cover": "minecraft:textures/item/book.png",
   "accent": 2630186,
   "theme": {
-    "background": "diversitycore:textures/gui/atlas/folio.png",
-    "navigation_button": "diversitycore:textures/gui/atlas/jade.png",
-    "navigation_hover": "diversitycore:textures/gui/atlas/lit.png",
-    "navigation_disabled": "diversitycore:textures/gui/atlas/muted.png",
+    "background": "diversitycore_example:textures/gui/atlas/folio.png",
+    "navigation_button": "diversitycore_example:textures/gui/atlas/jade.png",
+    "navigation_hover": "diversitycore_example:textures/gui/atlas/lit.png",
+    "navigation_disabled": "diversitycore_example:textures/gui/atlas/muted.png",
     "paper_color": "#f4e1b9",
     "text_color": "#392719",
     "heading_color": "#204744"
