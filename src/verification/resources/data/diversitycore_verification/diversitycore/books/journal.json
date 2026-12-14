@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "title": "Verification journal",
+  "icon": "minecraft:book",
+  "cover": "diversitycore_verification:textures/gui/journal.png",
+  "categories": [],
+  "chapters": [
+    {
+      "id": "diversitycore_verification:notes",
+      "title": "Notes",
+      "entries": [
+        {
+          "id": "diversitycore_verification:welcome",
+          "title": "Welcome",
+          "pages": [
+            {
+              "type": "recipe",
+              "reference": "minecraft:oak_planks"
+            },
+            {
+              "type": "entity",
+              "reference": "minecraft:rabbit",
+              "text": "Vanilla creature preview."
+            }
+          ]
+        },
+        {
+          "id": "diversitycore_verification:secret",
+          "title": "Secret",
+          "required_item": "minecraft:diamond",
+          "pages": [
+            {
+              "text": "Do not transmit to locked readers",
+              "type": "diversitycore_verification:note"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

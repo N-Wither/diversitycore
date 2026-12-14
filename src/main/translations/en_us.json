@@ -30,6 +30,13 @@
   "recipe.diversitycore.fuel_generator.power": "Base generation: %s FE/t",
   "recipe.diversitycore.fuel_generator.total": "Total: %s FE",
   "recipe.diversitycore.fuel_generator.reference": "Context-dependent value",
+  "item.diversitycore.guidebook": "Guidebook",
+  "screen.diversitycore.guidebook.search": "Search entries",
+  "message.diversitycore.guidebook_unavailable": "This guidebook is unavailable.",
+  "screen.diversitycore.guidebook.contents": "Browse contents",
+  "screen.diversitycore.guidebook.entity_stats": "HP: %s · Damage: %s",
+  "screen.diversitycore.guidebook.hostile": "Hostile",
+  "screen.diversitycore.guidebook.passive": "Passive",
   "effect.diversitycore.warmed": "Warmed",
   "tooltip.diversitycore.food_effect.chance": "%s (chance)"
 }

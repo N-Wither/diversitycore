@@ -1,0 +1,16 @@
+{
+  "id": "diversitycore_example:axe",
+  "title": "钻石斧",
+  "pages": [
+    {
+      "type": "item",
+      "reference": "minecraft:diamond_axe",
+      "text": "性能\n满蓄力伤害 9 点，攻击速度 1.0。\n\n用途\n适合打一击就退。斧头也能伐木，并可在战斗中使对手的盾牌暂时失效。"
+    },
+    {
+      "type": "recipe",
+      "reference": "minecraft:diamond_axe",
+      "text": "钻石斧的工作台配方。"
+    }
+  ]
+}

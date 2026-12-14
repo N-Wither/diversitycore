@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "title": "Workshop Manual",
+  "subtitle": "Recipes and field notes",
+  "author": "DiversityCore",
+  "icon": "minecraft:book",
+  "cover": "minecraft:textures/item/book.png",
+  "category_files": ["basics"]
+}

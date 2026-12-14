@@ -1,0 +1,8 @@
+{
+  "id": "diversitycore_verification:workshop",
+  "title": "Workshop",
+  "entries": [
+    {"id": "diversitycore_verification:overview", "title": "Overview", "pages": [{"text": "Inline entry"}]}
+  ],
+  "entry_files": ["machine/control"]
+}

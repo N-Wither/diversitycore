@@ -1,0 +1,7 @@
+{
+  "id": "diversitycore_example:planks",
+  "title": "Oak Planks",
+  "pages": [
+    {"type": "recipe", "reference": "minecraft:oak_planks", "text": "Process a log into planks."}
+  ]
+}
