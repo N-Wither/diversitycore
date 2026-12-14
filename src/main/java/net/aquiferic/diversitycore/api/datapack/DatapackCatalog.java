@@ -2,23 +2,47 @@ package net.aquiferic.diversitycore.api.datapack;
 
 import java.util.Map;
 import java.util.Optional;
+import net.aquiferic.diversitycore.content.entity.DatapackMob;
 import net.aquiferic.diversitycore.datapack.DatapackDefinitions;
+import net.aquiferic.diversitycore.datapack.DatapackEntities;
 import net.aquiferic.diversitycore.datapack.Guidebooks;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.Event;
 
-/** 手册的服务端查询与交互入口。所有操作在指定服务器的主线程调用。 */
+/** 生物和手册的服务端查询与交互入口。所有操作在指定服务器的主线程调用。 */
 public final class DatapackCatalog {
     private DatapackCatalog() {}
+
+    public static Map<Identifier, EntityDefinition> entities(MinecraftServer server) {
+        return DatapackDefinitions.entities(server);
+    }
 
     public static Map<Identifier, GuidebookDefinition> books(MinecraftServer server) {
         return DatapackDefinitions.books(server);
     }
 
+    public static Optional<EntityDefinition> entity(MinecraftServer server, Identifier id) {
+        return Optional.ofNullable(entities(server).get(id));
+    }
+
     public static Optional<GuidebookDefinition> book(MinecraftServer server, Identifier id) {
         return Optional.ofNullable(books(server).get(id));
+    }
+
+    public static Optional<Identifier> logicalEntityId(Entity entity) {
+        return entity instanceof DatapackMob mob ? mob.logicalId() : Optional.empty();
+    }
+
+    /** 生成服务端实体。调用方负责在调用前检查权限。 */
+    public static Optional<PathfinderMob> spawn(ServerLevel level, Identifier id, Vec3 position, EntitySpawnReason reason) {
+        return DatapackEntities.spawn(level, id, position, reason).map(PathfinderMob.class::cast);
     }
 
     public static boolean openBook(ServerPlayer player, Identifier id) {

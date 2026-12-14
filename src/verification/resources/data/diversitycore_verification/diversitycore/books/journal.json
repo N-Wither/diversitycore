@@ -19,8 +19,8 @@
             },
             {
               "type": "entity",
-              "reference": "minecraft:rabbit",
-              "text": "Vanilla creature preview."
+              "reference": "diversitycore_verification:spirit",
+              "text": "@verification.journal.spirit"
             }
           ]
         },

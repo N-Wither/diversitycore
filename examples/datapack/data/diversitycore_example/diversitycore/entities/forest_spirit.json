@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "Forest Spirit",
+  "health": 32,
+  "movement_speed": 0.27,
+  "damage": 5,
+  "width": 0.8,
+  "height": 1.8,
+  "hostile": true,
+  "experience": 5,
+  "loot_table": "diversitycore_example:entities/forest_spirit",
+  "model": "diversitycore_example:forest_spirit",
+  "texture": "diversitycore_example:textures/entity/forest_spirit.png",
+  "animations": "diversitycore_example:forest_spirit"
+}

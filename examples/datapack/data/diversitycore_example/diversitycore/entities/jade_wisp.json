@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "name": "Jade Wisp",
+  "health": 12,
+  "width": 0.35,
+  "height": 0.6,
+  "model": "diversitycore_example:jade_wisp",
+  "texture": "minecraft:textures/block/emerald_block.png",
+  "animations": "diversitycore_example:jade_wisp",
+  "behavior": {
+    "navigation": "flying",
+    "goals": [
+      {
+        "provider": "diversitycore:avoid_player",
+        "priority": 1
+      },
+      {
+        "provider": "diversitycore:follow_player",
+        "priority": 3,
+        "activity": "day"
+      },
+      {
+        "provider": "diversitycore:wander",
+        "priority": 6
+      }
+    ],
+    "program": {
+      "initial": "calm",
+      "phases": {
+        "calm": {
+          "tree": {
+            "type": "selector",
+            "children": [
+              {
+                "type": "sequence",
+                "children": [
+                  {
+                    "type": "condition",
+                    "when": {
+                      "day": true
+                    }
+                  },
+                  {
+                    "type": "goal",
+                    "goal": 1
+                  },
+                  {
+                    "type": "goal",
+                    "goal": 2
+                  }
+                ]
+              },
+              {
+                "type": "goal",
+                "goal": 2
+              }
+            ]
+          },
+          "transitions": [
+            {
+              "to": "panic",
+              "when": {
+                "max_health": 0.35
+              }
+            }
+          ]
+        },
+        "panic": {
+          "tree": {
+            "type": "sequence",
+            "children": [
+              {
+                "type": "goal",
+                "goal": 0
+              },
+              {
+                "type": "goal",
+                "goal": 2
+              }
+            ]
+          },
+          "transitions": [
+            {
+              "to": "recover",
+              "when": {
+                "min_health": 0.5
+              }
+            }
+          ]
+        },
+        "recover": {
+          "tree": {
+            "type": "goal",
+            "goal": 2
+          },
+          "transitions": [
+            {
+              "to": "panic",
+              "when": {
+                "max_health": 0.35
+              }
+            },
+            {
+              "to": "calm",
+              "when": {
+                "after_ticks": 60
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "animations": {
+    "schema": 1,
+    "rules": [
+      {
+        "when": "always",
+        "min_speed": 0.15,
+        "clip": "glide"
+      }
+    ],
+    "transition_ticks": 5,
+    "layers": [
+      {
+        "clip": "pulse",
+        "bones": [
+          "orb"
+        ],
+        "phase": "panic",
+        "weight": 0.75
+      }
+    ]
+  },
+  "bbmodel": "diversitycore_example:jade_wisp"
+}

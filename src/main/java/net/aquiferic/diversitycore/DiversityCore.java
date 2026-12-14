@@ -20,6 +20,11 @@ public final class DiversityCore {
         LOGGER.info("[Diversity Core] Registering contents...");
         container.registerConfig(ModConfig.Type.LOCAL, CommonConfig.SPEC);
         ModRegistries.register(modEventBus);
+        modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) ->
+            event.registrar("1").optional().playToClient(
+                net.aquiferic.diversitycore.network.EntityVisualPayload.TYPE,
+                net.aquiferic.diversitycore.network.EntityVisualPayload.CODEC));
+        net.aquiferic.diversitycore.datapack.DatapackEntities.register(modEventBus);
         net.aquiferic.diversitycore.datapack.Guidebooks.register(modEventBus);
         ModCommands.register(NeoForge.EVENT_BUS);
     }

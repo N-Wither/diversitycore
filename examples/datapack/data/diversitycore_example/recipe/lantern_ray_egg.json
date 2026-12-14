@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:egg",
+    "minecraft:glow_ink_sac"
+  ],
+  "result": {
+    "id": "diversitycore:datapack_spawn_egg",
+    "components": {
+      "minecraft:custom_data": {
+        "entity": "diversitycore_example:lantern_ray"
+      },
+      "minecraft:custom_name": {
+        "translate": "item.diversitycore_example.lantern_ray_egg"
+      }
+    }
+  }
+}

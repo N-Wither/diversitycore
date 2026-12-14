@@ -1,0 +1,8 @@
+{
+  "schema": 99,
+  "name": "Verification spirit",
+  "health": 32,
+  "model": "diversitycore_verification:spirit",
+  "texture": "diversitycore_verification:textures/entity/spirit.png",
+  "animations": "diversitycore_verification:spirit"
+}
