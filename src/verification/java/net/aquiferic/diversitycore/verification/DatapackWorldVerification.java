@@ -33,6 +33,15 @@ public final class DatapackWorldVerification {
             if (model != null && model.root().hasChild("orb") && animations != null && animations.clips().containsKey("glide")
                 && animations.layers().size() == 1 && animations.transitionTicks() == 5) {
                 VisualChecks.verify(model, animations);
+                var dragon = net.minecraft.resources.Identifier.parse("diversitycore:thunder_ridge");
+                var mesh = net.aquiferic.diversitycore.client.renderer.DatapackModels.INSTANCE.find(dragon);
+                var controller = net.aquiferic.diversitycore.client.renderer.DatapackAnimations.INSTANCE.find(dragon);
+                if (mesh == null || !mesh.root().getChild("root").getChild("body").hasChild("head")
+                    || controller == null || !controller.clips().keySet().containsAll(java.util.Set.of("walk", "idle", "sway"))
+                    || client.getResourceManager().getResource(dragon.withPath("textures/entity/thunder_ridge.png")).isEmpty()) {
+                    throw new AssertionError("Missing built-in dragon visuals");
+                }
+                System.out.println("DCORE_THUNDER_RIDGE_RECEIVED");
                 System.out.println("DCORE_SERVER_VISUALS_RECEIVED");
                 client.stop();
             } else if (++entityTicks > 200) {

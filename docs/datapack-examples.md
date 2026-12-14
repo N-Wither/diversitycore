@@ -2,6 +2,24 @@
 
 适用于 Minecraft 26.3 和对应 NeoForge 的 DiversityCore 构建。
 
+## 内置演示 · 雷脊龙
+
+无需额外安装示例包。在空旷地带执行以下命令。雷脊龙会在地面游荡，不会自然生成。
+
+```mcfunction
+/diversitycore entity spawn diversitycore:thunder_ridge ~ ~ ~8
+```
+
+[Blockbench 工程](../examples/blockbench/Leijilong.bbmodel) 包含待机、行走和摆尾动画。
+构建时 Gradle 将工程复制为 `entity_models/thunder_ridge.bbmodel`，同时打包同目录的 `thunder_ridge.png`。
+修改内嵌贴图后需同步导出该 PNG。实体参数及动画层位于 [内置数据](../src/main/resources/data/diversitycore/diversitycore/)。
+
+![雷脊龙模型预览](../examples/blockbench/Leijilong.png)
+
+## 独立样品
+
+森林精灵、灯翼鳐和翡翠精灵仅随样品包加载。
+
 1. 将 `examples/datapack` 作为单独的文件夹复制到世界的 `datapacks` 目录。文件夹根目录必须直接包含 `pack.mcmeta` 和 `data/`。启动世界或执行 `/reload`。
 2. 将 `examples/resourcepack` 复制到客户端的 `resourcepacks` 目录。根目录应包含 `pack.mcmeta` 和 `assets/`。在资源包列表启用。
 3. 在空旷的已加载区块，以管理员身份召唤两只实体。准备手册后右键使用，搜索森林精灵或灯翼鳐可以进入各自的实体预览。

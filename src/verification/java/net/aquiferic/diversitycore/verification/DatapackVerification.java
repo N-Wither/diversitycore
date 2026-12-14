@@ -107,6 +107,11 @@ final class DatapackVerification {
         var id = Identifier.fromNamespaceAndPath(MOD_ID, "spirit");
         var level = helper.getLevel();
         var position = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)));
+        var dragonId = Identifier.parse("diversitycore:thunder_ridge");
+        var dragon = net.aquiferic.diversitycore.datapack.DatapackEntities.spawn(
+            level, dragonId, position, net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElseThrow();
+        helper.assertValueEqual(dragon.getHealth(), 96.0F, "Built-in dragon health");
+        dragon.discard();
         var spawned = net.aquiferic.diversitycore.datapack.DatapackEntities.spawn(
             level, id, position, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         helper.assertTrue(spawned.isPresent(), "Defined entity can spawn in loaded space");

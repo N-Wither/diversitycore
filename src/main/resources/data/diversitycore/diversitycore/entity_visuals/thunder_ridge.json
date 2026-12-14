@@ -1,0 +1,20 @@
+{
+  "bbmodel": "diversitycore:thunder_ridge",
+  "animations": {
+    "transition_ticks": 6,
+    "layers": [
+      {
+        "clip": "sway",
+        "bones": [
+          "tail12",
+          "tail14",
+          "tail16",
+          "tail18",
+          "tail20",
+          "tail22"
+        ],
+        "weight": 0.85
+      }
+    ]
+  }
+}

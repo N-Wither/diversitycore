@@ -23,6 +23,7 @@
   "gui.diversitycore.machine.mode.low_signal": "Enable at low signal (0–6)",
   "gui.diversitycore.machine.redstone": "Redstone Control",
   "gui.diversitycore.remaining_burn_time": "Remaining burn time: %s ticks",
+  "entity.diversitycore.thunder_ridge": "Thunder Ridge Dragon",
   "item.diversitycore.salt": "Salt",
   "item.diversitycore.wrench": "Wrench",
   "itemGroup.diversitycore": "Diversity Core",

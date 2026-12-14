@@ -363,6 +363,13 @@ tasks.register('verifyContentApi') {
 }
 
 tasks.named('processResources') {
+    from('examples/blockbench/Leijilong.bbmodel') {
+        rename { 'thunder_ridge.bbmodel' }
+        into 'data/diversitycore/diversitycore/entity_models'
+    }
+    from('examples/blockbench/thunder_ridge.png') {
+        into 'assets/diversitycore/textures/entity'
+    }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

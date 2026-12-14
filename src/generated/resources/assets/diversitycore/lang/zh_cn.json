@@ -23,6 +23,7 @@
   "gui.diversitycore.machine.mode.low_signal": "低信号启用（0–6）",
   "gui.diversitycore.machine.redstone": "红石控制",
   "gui.diversitycore.remaining_burn_time": "剩余燃烧时间：%s 刻",
+  "entity.diversitycore.thunder_ridge": "雷脊龙",
   "item.diversitycore.salt": "盐",
   "item.diversitycore.wrench": "扳手",
   "itemGroup.diversitycore": "Diversity Core",
