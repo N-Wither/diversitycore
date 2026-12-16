@@ -380,7 +380,8 @@ final class DatapackVerification {
         var admin = server.createCommandSourceStack().withLevel(level).withPosition(Vec3.atBottomCenterOf(block))
             .withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
         var normal = admin.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
-        String root = "diversitycore entity spawn ";
+        helper.assertTrue(dispatcher.getRoot().getChild("divr").getChild("wsit") != null, "Existing /divr wsit preserved");
+        String root = "divr entity spawn ";
         String spirit = MOD_ID + ":spirit";
         rejectCommand(helper, dispatcher, normal, root + spirit);
         rejectCommand(helper, dispatcher, admin, root + MOD_ID + ":missing");

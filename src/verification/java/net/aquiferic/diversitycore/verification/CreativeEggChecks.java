@@ -48,6 +48,19 @@ final class CreativeEggChecks {
             if (id.equals("diversitycore:thunder_ridge")) {
                 var model = stack.get(DataComponents.ITEM_MODEL);
                 var models = client.getModelManager();
+                var resources = client.getResourceManager();
+                var texture = Identifier.parse("diversitycore:textures/item/thunder_ridge_spawn_egg.png");
+                var expected = resources.getResource(texture).isPresent()
+                    ? "diversitycore:item/thunder_ridge_spawn_egg" : "minecraft:item/egg";
+                var item = Identifier.parse("diversitycore:items/thunder_ridge_spawn_egg.json");
+                try (var reader = resources.getResource(item).orElseThrow().openAsReader()) {
+                    var definition = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                    var selected = definition.getAsJsonObject("model").get("model").getAsString();
+                    if (!expected.equals(selected)) throw new AssertionError("Unexpected dragon egg model " + selected);
+                    System.out.println("DCORE_DRAGON_EGG_MODEL " + selected);
+                } catch (java.io.IOException failure) {
+                    throw new AssertionError("Cannot read dragon egg item", failure);
+                }
                 if (!Identifier.parse("diversitycore:thunder_ridge_spawn_egg").equals(model)
                     || models.getItemModel(model) == models.getItemModel(Identifier.parse("diversitycore:missing_test_model"))) {
                     throw new AssertionError("Dragon egg model missing");

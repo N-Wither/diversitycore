@@ -34,7 +34,7 @@
 
 原创样例位于 `examples/resourcepack` 与 `examples/datapack`。安装两个包后，
 可以在加载完成的空地从管理员账号执行
-`/diversitycore entity spawn diversitycore_example:forest_spirit ~ ~ ~3`。
+`/divr entity spawn diversitycore_example:forest_spirit ~ ~ ~3`。
 
 ## 从 Blockbench 导出
 
@@ -56,7 +56,7 @@ python3 tools/convert_blockbench.py \
 
 ## 服务端数据包下发骨骼与动作
 
-可直接安装 examples/datapack，执行 `/diversitycore entity spawn diversitycore_example:jade_wisp ~ ~1 ~`。
+可直接安装 examples/datapack，执行 `/divr entity spawn diversitycore_example:jade_wisp ~ ~1 ~`。
 [翡翠精灵的实体定义](../examples/datapack/data/diversitycore_example/diversitycore/entities/jade_wisp.json) 使用原版绿宝石块贴图。
 [对应的骨骼和动作](../examples/datapack/data/diversitycore_example/diversitycore/entity_visuals/jade_wisp.json) 位于
 `data/<namespace>/diversitycore/entity_visuals/<path>.json`。文件 ID 与生物定义的 model、animations 分别匹配。
@@ -83,3 +83,5 @@ python3 tools/convert_blockbench.py \
 `layers` 是最多 16 项的叠加列表。每项指定 clip、骨名数组 bones、可选权重 weight（0–1）及可选阶段 phase。
 仅掩码内的骨骼叠加关键帧相对初始姿势的变化，省略阶段时常驻。
 示例参考 [翡翠精灵工程](../examples/datapack/data/diversitycore_example/diversitycore/entity_models/jade_wisp.bbmodel)。
+
+在 `entity_visuals` 定义中可选填 `fallback_texture`，例如 `minecraft:textures/block/dark_prismarine.png`。缺少主贴图时，实体渲染和手册预览会优先使用该资源。

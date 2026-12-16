@@ -3,7 +3,8 @@ package net.aquiferic.diversitycore.datapack;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Optional;
 import net.aquiferic.diversitycore.DiversityCore;
-import net.aquiferic.diversitycore.api.command.CommandRegistry;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
 import net.aquiferic.diversitycore.content.entity.DatapackMob;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -21,7 +22,6 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -43,17 +43,18 @@ public final class DatapackEntities {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(CARRIER.get(),
             DatapackMob.createMobAttributes().add(Attributes.ATTACK_DAMAGE).add(Attributes.FLYING_SPEED).build()));
-        new CommandRegistry().add("diversitycore", () -> Commands.literal("diversitycore")
-            .then(Commands.literal("entity").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("spawn").then(Commands.argument("id", IdentifierArgument.id())
-                    .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
-                        DatapackDefinitions.entities(context.getSource().getServer()).keySet(), builder))
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> entityCommand() {
+        return Commands.literal("entity").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .then(Commands.literal("spawn").then(Commands.argument("id", IdentifierArgument.id())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
+                    DatapackDefinitions.entities(context.getSource().getServer()).keySet(), builder))
+                .executes(context -> spawnCommand(context.getSource().getLevel(),
+                    IdentifierArgument.getId(context, "id"), context.getSource().getPosition()))
+                .then(Commands.argument("position", Vec3Argument.vec3())
                     .executes(context -> spawnCommand(context.getSource().getLevel(),
-                        IdentifierArgument.getId(context, "id"), context.getSource().getPosition()))
-                    .then(Commands.argument("position", Vec3Argument.vec3())
-                        .executes(context -> spawnCommand(context.getSource().getLevel(),
-                            IdentifierArgument.getId(context, "id"), Vec3Argument.getVec3(context, "position"))))))))
-            .register(NeoForge.EVENT_BUS);
+                        IdentifierArgument.getId(context, "id"), Vec3Argument.getVec3(context, "position"))))));
     }
 
     private static int spawnCommand(ServerLevel level, Identifier id, Vec3 position)

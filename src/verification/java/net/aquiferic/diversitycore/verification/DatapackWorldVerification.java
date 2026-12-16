@@ -48,10 +48,26 @@ public final class DatapackWorldVerification {
                 var controller = net.aquiferic.diversitycore.client.renderer.DatapackAnimations.INSTANCE.find(dragon);
                 if (mesh == null || !mesh.root().getChild("root").getChild("body").hasChild("head")
                     || controller == null || !controller.clips().keySet().containsAll(java.util.Set.of("walk", "idle", "sway"))
-                    || client.getResourceManager().getResource(dragon.withPath("textures/entity/thunder_ridge.png")).isEmpty()) {
+                    || controller.layers().isEmpty()) {
                     throw new AssertionError("Missing built-in dragon visuals");
                 }
-                System.out.println("DCORE_THUNDER_RIDGE_RECEIVED");
+                var probe = new net.aquiferic.diversitycore.client.renderer.DatapackMobRenderer.State();
+                probe.entityType = net.aquiferic.diversitycore.datapack.DatapackEntities.CARRIER.get();
+                if (!(client.getEntityRenderDispatcher().getRenderer(probe) instanceof
+                    net.aquiferic.diversitycore.client.renderer.DatapackMobRenderer renderer)) {
+                    throw new AssertionError("Missing dragon renderer");
+                }
+                var skin = dragon.withPath("textures/entity/thunder_ridge.png");
+                var resources = client.getResourceManager();
+                var expected = resources.getResource(skin).isPresent() ? skin
+                    : net.minecraft.resources.Identifier.parse("minecraft:textures/block/dark_prismarine.png");
+                var preview = new net.aquiferic.diversitycore.api.datapack.GuidebookChapter.EntityPreview(
+                    dragon, skin, dragon, 2.8F);
+                if (!renderer.getTextureLocation(renderer.preview(preview, 0)).equals(expected)
+                    || resources.getResource(expected).isEmpty()) {
+                    throw new AssertionError("Dragon texture selection failed: " + expected);
+                }
+                System.out.println("DCORE_THUNDER_RIDGE_RECEIVED " + expected);
                 System.out.println("DCORE_SERVER_VISUALS_RECEIVED");
                 client.stop();
             } else if (++entityTicks > 200) {

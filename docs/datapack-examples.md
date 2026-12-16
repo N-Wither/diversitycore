@@ -4,14 +4,14 @@
 
 ## 内置演示 · 雷脊龙
 
-无需额外安装示例包。在空旷地带执行以下命令。雷脊龙会在地面游荡，不会自然生成。
+雷脊龙内置于模组。默认使用原版暗海晶石纹理和普通蛋模型。要使用下图的龙身和专属刷怪蛋贴图，将 `examples/resourcepack` 放到客户端的 `resourcepacks` 目录并启用，将其排在模组资源上方。无需安装示例数据包。在空旷地带执行以下命令。雷脊龙会在地面游荡，不会自然生成。
 
 ```mcfunction
-/diversitycore entity spawn diversitycore:thunder_ridge ~ ~ ~8
+/divr entity spawn diversitycore:thunder_ridge ~ ~ ~8
 ```
 
 [Blockbench 工程](../examples/blockbench/Leijilong.bbmodel) 包含待机、行走和摆尾动画。
-构建时 Gradle 将工程复制为 `entity_models/thunder_ridge.bbmodel`，同时打包同目录的 `thunder_ridge.png`。
+构建时 Gradle 剔除工程内嵌贴图。龙身贴图位于[独立资源包](../examples/resourcepack/assets/diversitycore/textures/entity/thunder_ridge.png)。
 修改内嵌贴图后需同步导出该 PNG。实体参数及动画层位于 [内置数据](../src/main/resources/data/diversitycore/diversitycore/)。
 
 ![雷脊龙模型预览](../examples/blockbench/Leijilong.png)
@@ -32,7 +32,7 @@
 ```
 
 - `name` 可用翻译键或直接写「雷脊龙刷怪蛋」。自定义名称会替换整个默认名称。
-- `model` 是物品模型 ID。资源包按原版规则提供[物品定义](../src/main/resources/assets/diversitycore/items/thunder_ridge_spawn_egg.json)、[模型](../src/main/resources/assets/diversitycore/models/item/thunder_ridge_spawn_egg.json)和 [PNG 贴图](../src/main/resources/assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png)。只替换雷脊龙蛋的贴图时，在资源包覆盖 `assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png` 即可。自定义资源需在客户端安装。
+- `model` 是物品模型 ID。资源包按原版规则提供[物品定义](../examples/resourcepack/assets/diversitycore/items/thunder_ridge_spawn_egg.json)、[模型](../examples/resourcepack/assets/diversitycore/models/item/thunder_ridge_spawn_egg.json)和 [PNG 贴图](../examples/resourcepack/assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png)。只替换雷脊龙蛋的贴图时，在资源包覆盖 `assets/diversitycore/textures/item/thunder_ridge_spawn_egg.png` 即可。自定义资源需在客户端安装。
 - 数据包重载后重新打开创造栏即可看到新目录。资源包更改用 F3+T 重载。已取到手中的蛋保留原物品组件，服务端使用时会重新检查目标生物是否存在。
 - 所有变体共用 `diversitycore:datapack_spawn_egg`，使用 `minecraft:custom_data.entity` 区分目标。原有命令创建的蛋继续有效。
 
@@ -45,8 +45,8 @@
 3. 在空旷的已加载区块，以管理员身份召唤两只实体。准备手册后右键使用，搜索森林精灵或灯翼鳐可以进入各自的实体预览。
 
 ```mcfunction
-diversitycore entity spawn diversitycore_example:forest_spirit ~ ~ ~4
-diversitycore entity spawn diversitycore_example:lantern_ray ~3 ~1 ~4
+divr entity spawn diversitycore_example:forest_spirit ~ ~ ~4
+divr entity spawn diversitycore_example:lantern_ray ~3 ~1 ~4
 give @s diversitycore:guidebook[minecraft:custom_data={book:"diversitycore_example:field_guide"}]
 give @s diversitycore:datapack_spawn_egg[minecraft:custom_data={entity:"diversitycore_example:lantern_ray"}]
 ```

@@ -150,7 +150,14 @@ public final class DatapackModels extends SimplePreparableReloadListener<Map<Ide
 
     private static final Map<Identifier, DatapackMobRenderer.Geometry> SERVER = new HashMap<>();
 
+    private static final Map<Identifier, Identifier> FALLBACKS = new HashMap<>();
+
+    static Identifier fallbackTexture(Identifier model) {
+        return FALLBACKS.get(model);
+    }
+
     public static void clearServer() {
+        FALLBACKS.clear();
         SERVER.clear();
         DatapackAnimations.SERVER.clear();
     }
@@ -164,6 +171,10 @@ public final class DatapackModels extends SimplePreparableReloadListener<Map<Ide
             var json = com.google.gson.JsonParser.parseString(payload.definition()).getAsJsonObject();
             var model = json.has("model") ? Mesh.CODEC.parse(JsonOps.INSTANCE, json.get("model")).getOrThrow().bake() : null;
             var animations = json.has("animations") ? DatapackAnimations.decode(json.get("animations")) : null;
+            if (json.has("fallback_texture")) {
+                var fallback = Identifier.tryParse(json.get("fallback_texture").getAsString());
+                if (fallback != null) FALLBACKS.put(payload.id(), fallback);
+            }
             if (model != null) SERVER.put(payload.id(), model);
             if (animations != null) DatapackAnimations.SERVER.put(payload.id(), animations);
         } catch (RuntimeException error) {

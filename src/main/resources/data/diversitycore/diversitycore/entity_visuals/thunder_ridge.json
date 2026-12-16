@@ -1,4 +1,5 @@
 {
+  "fallback_texture": "minecraft:textures/block/dark_prismarine.png",
   "bbmodel": "diversitycore:thunder_ridge",
   "animations": {
     "transition_ticks": 6,

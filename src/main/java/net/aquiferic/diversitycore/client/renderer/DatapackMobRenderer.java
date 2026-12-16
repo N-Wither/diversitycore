@@ -87,21 +87,27 @@ public final class DatapackMobRenderer extends LivingEntityRenderer<DatapackMob,
         state.grounded = entity.onGround();
         state.flying = !entity.onGround() && entity.isNoGravity();
         state.jumping = !entity.onGround() && entity.getDeltaMovement().y > 0.01;
-        state.texture = texture(entity.textureId());
+        state.texture = texture(entity.textureId(), entity.modelId());
         state.visualScale = entity.visualScale();
         state.phase = entity.phase();
         updateTransition(entity, state);
     }
 
-    private Identifier texture(Identifier texture) {
+    private Identifier texture(Identifier texture, Identifier model) {
         var currentResources = Minecraft.getInstance().getResourceManager();
         if (currentResources != resourceManager || resourceGeneration != DatapackModels.INSTANCE.generation()) {
             resourceManager = currentResources;
             resourceGeneration = DatapackModels.INSTANCE.generation();
             availableTextures.clear();
         }
+        if (available(texture)) return texture;
+        var fallback = DatapackModels.fallbackTexture(model);
+        return available(fallback) ? fallback : FALLBACK_TEXTURE;
+    }
+
+    private boolean available(Identifier texture) {
         return texture != null && availableTextures.computeIfAbsent(texture, key ->
-            resourceManager.getResource(key).isPresent()) ? texture : FALLBACK_TEXTURE;
+            resourceManager.getResource(key).isPresent());
     }
 
     /** 构建独立的客户端预览状态，无需创建实体实例。 */
@@ -110,7 +116,7 @@ public final class DatapackMobRenderer extends LivingEntityRenderer<DatapackMob,
         state.entityType = net.aquiferic.diversitycore.datapack.DatapackEntities.CARRIER.get();
         var geometry = DatapackModels.INSTANCE.find(preview.model());
         state.geometry = geometry == null ? fallback : geometry;
-        state.texture = texture(preview.texture());
+        state.texture = texture(preview.texture(), preview.model());
         state.ageInTicks = ticks;
         state.bodyRot = 155;
         state.boundingBoxHeight = preview.height();

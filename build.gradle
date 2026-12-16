@@ -362,13 +362,24 @@ tasks.register('verifyContentApi') {
     }
 }
 
-tasks.named('processResources') {
-    from('examples/blockbench/Leijilong.bbmodel') {
-        rename { 'thunder_ridge.bbmodel' }
-        into 'data/diversitycore/diversitycore/entity_models'
+// 编辑工程保留内嵌贴图，运行时仅打包几何和动画。
+def dragonProject = layout.projectDirectory.file('examples/blockbench/Leijilong.bbmodel')
+def dragonModel = layout.buildDirectory.file('generated/dragon/thunder_ridge.bbmodel')
+def prepareDragonModel = tasks.register('prepareDragonModel') {
+    inputs.file(dragonProject)
+    outputs.file(dragonModel)
+    doLast {
+        def model = new groovy.json.JsonSlurper().parse(dragonProject.asFile, 'UTF-8')
+        model.remove('textures')
+        def output = dragonModel.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(groovy.json.JsonOutput.toJson(model), 'UTF-8')
     }
-    from('examples/blockbench/thunder_ridge.png') {
-        into 'assets/diversitycore/textures/entity'
+}
+
+tasks.named('processResources') {
+    from(prepareDragonModel) {
+        into 'data/diversitycore/diversitycore/entity_models'
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
