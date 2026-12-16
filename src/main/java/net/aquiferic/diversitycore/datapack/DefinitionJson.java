@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.server.packs.resources.Resource;
 
-/** 以严格 UTF-8 读取并限制手册 JSON 文件尺寸。 */
+/** 约束实体、手册和客户端模型 JSON 的单文件解析成本。 */
 public final class DefinitionJson {
     private static final int MAX_BYTES = 1024 * 1024;
 

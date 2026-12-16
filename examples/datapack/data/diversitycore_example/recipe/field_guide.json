@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:oak_sapling"
+  ],
+  "result": {
+    "id": "diversitycore:guidebook",
+    "components": {
+      "minecraft:custom_data": {
+        "book": "diversitycore_example:field_guide"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "spawn_rejected_height",
+  "health": 32,
+  "model": "diversitycore_verification:spirit",
+  "texture": "diversitycore_verification:textures/entity/spirit.png",
+  "animations": "diversitycore_verification:spirit",
+  "loot_table": "diversitycore_verification:entities/spirit",
+  "natural_spawn": {
+    "dimensions": [
+      "minecraft:overworld"
+    ],
+    "biomes": [
+      "#diversitycore_verification:spawn_test"
+    ],
+    "substrates": [
+      "minecraft:chiseled_quartz_block"
+    ],
+    "min_y": 34,
+    "max_y": 34,
+    "weight": 1000
+  }
+}

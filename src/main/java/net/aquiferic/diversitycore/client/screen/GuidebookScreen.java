@@ -430,7 +430,23 @@ public final class GuidebookScreen extends Screen {
             }
             return;
         }
-        if (previewEntity != null) {
+        if (page.type().equals("entity") && page.preview().isPresent()) {
+            var preview = page.preview().orElseThrow();
+            var dispatcher = minecraft.getEntityRenderDispatcher();
+            var carrier = net.aquiferic.diversitycore.datapack.DatapackEntities.CARRIER.get();
+            var probe = new net.aquiferic.diversitycore.client.renderer.DatapackMobRenderer.State();
+            probe.entityType = carrier;
+            if (dispatcher.getRenderer(probe) instanceof net.aquiferic.diversitycore.client.renderer.DatapackMobRenderer mobRenderer) {
+                var state = mobRenderer.preview(preview, (System.nanoTime() - openedAt) / 50_000_000F);
+                int size = Math.min(textWidth, Math.min(90, panelHeight / 2));
+                int x = body.centerX() - size / 2;
+                var rotation = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+                graphics.entity(state, size * 0.7F / Math.max(1, preview.height()),
+                    new org.joml.Vector3f(0, preview.height() / 2, 0), rotation,
+                    new org.joml.Quaternionf(), x, line, x + size, line + size);
+                line += size + 6;
+            }
+        } else if (previewEntity != null) {
             var rendererForEntity = minecraft.getEntityRenderDispatcher().getRenderer(previewEntity);
             if (rendererForEntity != null) {
                 var state = rendererForEntity.createRenderState(previewEntity, 0);

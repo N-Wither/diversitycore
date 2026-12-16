@@ -2,13 +2,17 @@
 
 以下公共入口位于 `net.aquiferic.diversitycore.api.datapack`。
 
-- 在服务器线程调用 `DatapackCatalog.books(server)` 获取当前手册定义快照，或用 `book(server, id)` 查询单条。调用方需要新数据时重新查询。
+- 在服务器线程调用 `DatapackCatalog.entities(server)` 和 `books(server)` 获取当前定义快照，或用 `entity(server, id)`、`book(server, id)` 查询单条。该快照不会随下一次重载改变。调用方需要新数据时重新查询。
+- `DatapackCatalog.spawn(level, id, position, reason)` 在已加载且无碰撞的位置生成实体，失败时返回空值。调用方负责授权。用 `logicalEntityId(entity)` 区分共用同一 `EntityType` 的生物。
+- `DatapackCatalog.spawnEgg(server, id)` 返回已绑定生物 ID 的新刷怪蛋物品栈。未知 ID 返回空值。创造模式由客户端自动展示，详见[刷怪蛋配置](datapack-examples.md#自动刷怪蛋)。
 - `DatapackCatalog.openBook(player, id)` 根据该玩家当前状态发送手册。用 `registerBookCondition` 注册可被条目引用的服务端条件。
 - `DatapackCatalog.createBookStack(id)` 创建已绑定逻辑 ID 的通用手册，`bookId(stack)` 读取绑定。内嵌与分文件的 JSON 布局见[手册文档](guidebooks.md)。
 - 在 NeoForge 游戏事件总线上订阅 `DatapackCatalog.LifecycleEvent`。其阶段为 `STARTED`、`RELOADED` 和 `STOPPING`。重载事件表示 Neoforge 已完成服务端数据同步入口前的资源交换；若单个定义集合发生校验失败，该集合可能仍是上次有效版本。
+- 用 `EntityBehaviorProviders.register` 注册服务端 AI 提供者。任何实例专用的 Goal 或计时状态均应在提供者回调内创建。
+- 用 `EntityDefinitionExtensions.register(id, codec)` 注册类型化扩展字段。把对应的命名空间 ID 写进实体 JSON 的 `extensions` 对象，并用返回的 `Key<T>.get(definition)` 获取值。未知字段 ID 或 Codec 错误会导致定义校验失败。
 - 用 `GuidebookPageTypes.register` 在客户端和服务器的公共初始化中注册自定义页类型及校验函数，再仅在客户端用 `GuidebookScreen.registerPageRenderer` 注册同 ID 的渲染器。校验函数必须能在资源加载线程和客户端解码阶段工作，适合检查页内字段，无需访问在线玩家或渲染对象。
 
-服务端数据包提供手册内容。客户端资源包提供可视资产。使用自定义 Java 扩展页型的客户端还需要安装对应扩展模组。
+服务端数据包提供实体行为与手册内容。客户端不需要安装相同数据包，资源包独立提供可视资产。使用自定义 Java 扩展页型的客户端还需要安装对应扩展模组。
 
 ## 类型化手册页
 

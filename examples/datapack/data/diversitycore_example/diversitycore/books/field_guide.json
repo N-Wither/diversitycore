@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "title": "@guide.diversitycore_example.title",
+  "subtitle": "Ecology and crafting",
+  "author": "DiversityCore",
+  "icon": "minecraft:book",
+  "cover": "diversitycore_example:textures/entity/forest_spirit.png",
+  "accent": 4286030,
+  "chapters": [
+    {
+      "id": "diversitycore_example:ecology",
+      "title": "@guide.diversitycore_example.ecology",
+      "entries": [
+        {
+          "id": "diversitycore_example:welcome",
+          "title": "Welcome",
+          "pages": [
+            {
+              "text": "@guide.diversitycore_example.welcome",
+              "link": "diversitycore_example:forest_spirit"
+            },
+            {
+              "type": "contents"
+            }
+          ]
+        },
+        {
+          "id": "diversitycore_example:forest_spirit",
+          "title": "Forest Spirit",
+          "pages": [
+            {
+              "type": "entity",
+              "reference": "diversitycore_example:forest_spirit",
+              "text": "A creature animated by the living roots of the forest."
+            },
+            {
+              "type": "image",
+              "reference": "diversitycore_example:textures/entity/forest_spirit.png",
+              "text": "The spirit uses an original box UV texture."
+            },
+            {
+              "type": "gallery",
+              "images": [
+                "diversitycore_example:textures/entity/forest_spirit.png",
+                "diversitycore_example:textures/entity/lantern_ray.png"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "diversitycore_example:berries",
+          "title": "Glow berries",
+          "pages": [
+            {
+              "type": "item",
+              "reference": "minecraft:glow_berries",
+              "text": "This field note opens while carrying glow berries."
+            }
+          ],
+          "required_item": "minecraft:glow_berries"
+        },
+        {
+          "id": "diversitycore_example:lantern_ray",
+          "title": "@entity.diversitycore_example.lantern_ray",
+          "pages": [
+            {
+              "type": "entity",
+              "reference": "diversitycore_example:lantern_ray",
+              "text": "@guide.diversitycore_example.lantern_ray"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diversitycore_example:workshop",
+      "title": "Workshop",
+      "entries": [
+        {
+          "id": "diversitycore_example:planks",
+          "title": "Oak Planks",
+          "pages": [
+            {
+              "type": "recipe",
+              "reference": "minecraft:oak_planks",
+              "text": "Process a log into planks."
+            }
+          ]
+        },
+        {
+          "id": "diversitycore_example:glass",
+          "title": "Glass",
+          "pages": [
+            {
+              "type": "cooking",
+              "reference": "minecraft:glass",
+              "text": "Smelt sand in a furnace."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

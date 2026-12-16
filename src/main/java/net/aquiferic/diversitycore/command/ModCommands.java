@@ -18,6 +18,7 @@ public final class ModCommands {
     public static void register(IEventBus gameBus) {
         new CommandRegistry()
             .add("divr", () -> Commands.literal("divr")
+                .then(net.aquiferic.diversitycore.datapack.DatapackEntities.entityCommand())
                 .then(Commands.literal("wsit").executes(context -> showStructures(context.getSource()))))
             .register(gameBus);
     }

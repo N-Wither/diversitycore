@@ -1,6 +1,9 @@
 {
   "commands.diversitycore.wsit.found": "Structures at your position: %s",
   "commands.diversitycore.wsit.none": "No structure found at your position.",
+  "entity.diversitycore.thunder_ridge": "Thunder Ridge Dragon",
+  "item.diversitycore.spawn_egg.format": "%s Spawn Egg",
+  "item.diversitycore.thunder_ridge_spawn_egg": "Thunder Ridge Dragon Spawn Egg",
   "itemGroup.diversitycore": "Diversity Core",
   "diversitycore.configuration.showFoodEffects": "Show Food and Drink Effects",
   "diversitycore.configuration.showFoodEffects.tooltip": "Show status effects and their durations in food and drink tooltips.",

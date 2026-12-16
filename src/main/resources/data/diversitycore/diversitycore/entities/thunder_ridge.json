@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "entity.diversitycore.thunder_ridge",
+  "spawn_egg": {
+    "name": "item.diversitycore.thunder_ridge_spawn_egg",
+    "model": "diversitycore:thunder_ridge_spawn_egg"
+  },
+  "health": 96,
+  "width": 2.1,
+  "height": 2.8,
+  "movement_speed": 0.2,
+  "texture": "diversitycore:textures/entity/thunder_ridge.png",
+  "model": "diversitycore:thunder_ridge",
+  "animations": "diversitycore:thunder_ridge",
+  "behavior": {
+    "goals": [
+      {
+        "provider": "diversitycore:wander",
+        "priority": 4
+      }
+    ]
+  }
+}

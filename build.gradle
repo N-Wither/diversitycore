@@ -105,6 +105,34 @@ neoForge {
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
+        apiVerification {
+            serverData()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods."${mod_id}", mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('verification-run')
+            programArguments.addAll '--mod', 'diversitycore_verification', '--all', '--output', layout.buildDirectory.dir('verification-data').get().asFile.absolutePath
+            disableIdeRun()
+        }
+
+        cropRenderVerification {
+            client()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('crop-render-run')
+            systemProperty 'diversitycore.verifyCropRendering', 'true'
+            programArguments.addAll '--width', '640', '--height', '480'
+            disableIdeRun()
+        }
+
+        datapackDedicatedVerification {
+            server()
+            loadedMods = [mods.diversitycore]
+            gameDirectory = layout.buildDirectory.dir('datapack-world-server')
+            programArgument '--nogui'
+            jvmArgument '-Xmx1G'
+            disableIdeRun()
+        }
+
         guidebookApiDedicatedVerification {
             server()
             sourceSet = sourceSets.verification
@@ -128,21 +156,49 @@ neoForge {
             disableIdeRun()
         }
 
-        apiVerification {
-            serverData()
+        datapackWorldVerification {
+            client()
+            systemProperty 'diversitycore.verifyEntityVisuals', providers.gradleProperty('dcoreVerifyEntityVisuals').getOrElse('false')
             sourceSet = sourceSets.verification
-            loadedMods = [mods."${mod_id}", mods.diversitycore_verification]
-            gameDirectory = layout.buildDirectory.dir('verification-run')
-            programArguments.addAll '--mod', 'diversitycore_verification', '--all', '--output', layout.buildDirectory.dir('verification-data').get().asFile.absolutePath
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('datapack-world-client')
+            systemProperty 'diversitycore.verifyDatapackWorld', 'true'
+            jvmArgument '-Xmx1200m'
+            systemProperty 'diversitycore.verifyPeerPresent', providers.gradleProperty('dcoreVerifyPeer').getOrElse('false')
+            systemProperty 'diversitycore.verifyCombat', providers.gradleProperty('dcoreVerifyCombat').getOrElse('false')
+            systemProperty 'diversitycore.verifyBookApi', providers.gradleProperty('dcoreVerifyBookApi').getOrElse('false')
+            systemProperty 'diversitycore.verifyMotion', providers.gradleProperty('dcoreVerifyMotion').getOrElse('false')
+            systemProperty 'diversitycore.verifyLifecycleSignal', providers.gradleProperty('dcoreLifecycleSignal').getOrElse('')
+            systemProperty 'diversitycore.verifyQualificationSignal', providers.gradleProperty('dcoreQualificationSignal').getOrElse('')
+            systemProperty 'diversitycore.verifyEditedBook', providers.gradleProperty('dcoreVerifyEditedBook').getOrElse('false')
+            systemProperty 'diversitycore.verifyReloadAssets', providers.gradleProperty('dcoreReloadAssets').getOrElse('')
+            systemProperty 'diversitycore.verifyReleaseResources', providers.gradleProperty('dcoreVerifyReleaseResources').getOrElse('false')
+            programArguments.addAll '--username', 'dcoretester', '--quickPlayMultiplayer', '127.0.0.1:25719'
+            programArguments.addAll '--width', '960', '--height', '540'
             disableIdeRun()
         }
 
-        cropRenderVerification {
+        datapackPeerVerification {
             client()
             sourceSet = sourceSets.verification
             loadedMods = [mods.diversitycore, mods.diversitycore_verification]
-            gameDirectory = layout.buildDirectory.dir('crop-render-run')
-            systemProperty 'diversitycore.verifyCropRendering', 'true'
+            gameDirectory = layout.buildDirectory.dir('datapack-world-peer')
+            systemProperty 'diversitycore.verifyDatapackWorld', 'true'
+            systemProperty 'diversitycore.verifyPeerPresent', 'true'
+            systemProperty 'diversitycore.verifyUnlocked', 'true'
+            systemProperty 'diversitycore.verifyEditedBook', providers.gradleProperty('dcoreVerifyEditedBook').getOrElse('false')
+            jvmArgument '-Xmx1200m'
+            programArguments.addAll '--username', 'DCorePeer', '--quickPlayMultiplayer', '127.0.0.1:25719'
+            programArguments.addAll '--width', '800', '--height', '450'
+            disableIdeRun()
+        }
+
+        datapackRenderVerification {
+            client()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('datapack-render-run')
+            systemProperty 'diversitycore.verifyDatapackRendering', 'true'
             programArguments.addAll '--width', '640', '--height', '480'
             disableIdeRun()
         }
@@ -306,7 +362,25 @@ tasks.register('verifyContentApi') {
     }
 }
 
+// 编辑工程保留内嵌贴图，运行时仅打包几何和动画。
+def dragonProject = layout.projectDirectory.file('examples/blockbench/Leijilong.bbmodel')
+def dragonModel = layout.buildDirectory.file('generated/dragon/thunder_ridge.bbmodel')
+def prepareDragonModel = tasks.register('prepareDragonModel') {
+    inputs.file(dragonProject)
+    outputs.file(dragonModel)
+    doLast {
+        def model = new groovy.json.JsonSlurper().parse(dragonProject.asFile, 'UTF-8')
+        model.remove('textures')
+        def output = dragonModel.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(groovy.json.JsonOutput.toJson(model), 'UTF-8')
+    }
+}
+
 tasks.named('processResources') {
+    from(prepareDragonModel) {
+        into 'data/diversitycore/diversitycore/entity_models'
+    }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
@@ -448,4 +522,25 @@ tasks.register('verifyRecipeApi') {
 }
 tasks.named('check') {
     dependsOn tasks.named('verifyRecipeApi')
+}
+
+
+tasks.named('processVerificationResources') {
+    // Synthetic renderer fixtures must never override the file pack in live client tests.
+    from('examples/resourcepack/assets/diversitycore_example') {
+        exclude 'lang/**'
+        into 'assets/diversitycore_render_fixture'
+    }
+    from('examples/datapack/data') { into 'data' }
+}
+
+tasks.named('runDatapackRenderVerification') {
+    dependsOn tasks.named('stageCropClientResources')
+}
+
+
+['runDatapackWorldVerification', 'runDatapackPeerVerification'].each { taskName ->
+    tasks.named(taskName) {
+        mustRunAfter tasks.named('stageCropVerificationData'), tasks.named('stageCropClientResources')
+    }
 }

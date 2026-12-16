@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "DiversityCore example entity assets",
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ]
+  }
+}

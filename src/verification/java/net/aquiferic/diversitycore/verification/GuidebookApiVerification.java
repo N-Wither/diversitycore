@@ -19,12 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 final class GuidebookApiVerification {
-    private static final net.neoforged.neoforge.registries.DeferredRegister<java.util.function.Consumer<GameTestHelper>> FUNCTIONS =
-        net.neoforged.neoforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TEST_FUNCTION,
-            "diversitycore_verification");
-    private static final net.neoforged.neoforge.registries.DeferredHolder<java.util.function.Consumer<GameTestHelper>,
-        java.util.function.Consumer<GameTestHelper>> TEST =
-        FUNCTIONS.register("guidebook_api", () -> GuidebookApiVerification::verify);
     static final Identifier BOOK = id("split_book");
     private static final Identifier ENTRY = id("split_control");
     private static final Identifier ACCESS = id("guidebook_access");
@@ -37,16 +31,6 @@ final class GuidebookApiVerification {
         });
 
     private GuidebookApiVerification() {}
-
-    static void register(net.neoforged.bus.api.IEventBus bus) {
-        FUNCTIONS.register(bus);
-        GuidebookPageTypes.register(id("note"), page -> com.mojang.serialization.DataResult.success(page));
-        bus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
-            var environment = event.registerEnvironment(id("guidebooks"));
-            var data = new net.minecraft.gametest.framework.TestData<>(environment, id("empty"), 100, 0, true);
-            event.registerTest(TEST.getId(), new net.minecraft.gametest.framework.FunctionGameTestInstance(TEST.key(), data));
-        });
-    }
 
     static void verify(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

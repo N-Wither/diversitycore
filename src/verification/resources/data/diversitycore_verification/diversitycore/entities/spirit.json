@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "Verification spirit",
+  "health": 32,
+  "model": "diversitycore_verification:spirit",
+  "texture": "diversitycore_verification:textures/entity/spirit.png",
+  "animations": "diversitycore_verification:spirit",
+  "appearance": {
+    "scale": 1.25,
+    "visual_scale": 0.75,
+    "eye_height": 1.0,
+    "ambient_sound": "minecraft:entity.cat.ambient",
+    "hurt_sound": "minecraft:entity.cat.hurt",
+    "death_sound": "minecraft:entity.cat.death",
+    "ambient_particle": "minecraft:happy_villager",
+    "equipment": {"head": "minecraft:carved_pumpkin"}
+  },
+  "loot_table": "diversitycore_verification:entities/spirit",
+  "extensions": {
+    "diversitycore_verification:rank": 3
+  }
+}

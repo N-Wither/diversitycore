@@ -130,7 +130,13 @@ public final class Guidebooks {
     private static GuidebookChapter.Page resolvePage(ServerPlayer player, GuidebookChapter.Page page) {
         if (page.reference().isEmpty()) return page;
         if (page.type().equals("recipe") || page.type().equals("cooking")) return recipePage(player, page);
-        return page;
+        if (!page.type().equals("entity")) return page;
+        var entity = DatapackDefinitions.entities(player.level().getServer()).get(page.reference().orElseThrow());
+        if (entity == null) return page;
+        var details = new GuidebookChapter.EntitySummary(entity.name(), entity.health(), entity.damage(), entity.hostile());
+        return new GuidebookChapter.Page(page.type(), page.text(), page.reference(), page.link(), page.url(),
+            List.of(), java.util.Optional.empty(), java.util.Optional.of(new GuidebookChapter.EntityPreview(
+                entity.model(), entity.texture(), entity.animations(), entity.height(), java.util.Optional.of(details))), page.images());
     }
     private static GuidebookChapter.Page recipePage(ServerPlayer player, GuidebookChapter.Page page) {
         var key = ResourceKey.create(Registries.RECIPE, page.reference().orElseThrow());
