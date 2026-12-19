@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "潮汐短杖",
+  "texture": "minecraft:item/blaze_rod",
+  "handheld": true,
+  "durability": 256,
+  "visible": false
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "海盐饼干",
+  "texture": "minecraft:item/cookie",
+  "food": {
+    "nutrition": 5,
+    "saturation_modifier": 0.6
+  },
+  "creative_tab": "minecraft:food_and_drinks"
+}

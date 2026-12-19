@@ -93,6 +93,7 @@ public final class CropClientVerification {
         var client = net.minecraft.client.Minecraft.getInstance();
         if (!client.isGameLoadFinished()) return;
         renderChecked = true;
+        ContentClientVerification.verify(client);
         var modelSet = client.getModelManager().getBlockStateModelSet();
         int checked = 0;
         for (var definition : CropVerification.content.cropDefinitions()) {

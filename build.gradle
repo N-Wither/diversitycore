@@ -472,3 +472,18 @@ tasks.register('verifyRecipeApi') {
 tasks.named('check') {
     dependsOn tasks.named('verifyRecipeApi')
 }
+
+def contentExample = tasks.register('contentExample', Zip) {
+    from('examples/content-pack')
+    destinationDirectory = layout.buildDirectory.dir('power-bank-gametest/config/diversitycore/packs')
+    archiveFileName = 'harbor.zip'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.named('runGameTestServer') { dependsOn contentExample }
+
+def stageContentClient = tasks.register('stageContentClient', Sync) {
+    from('examples/content-pack')
+    into(layout.buildDirectory.dir('crop-render-run/config/diversitycore/packs/harbor'))
+}
+tasks.named('runCropRenderVerification') { dependsOn stageContentClient }
