@@ -2,6 +2,9 @@ name: Build
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,3 +31,60 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew build
+
+      - name: Stage release JAR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/26.3'
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-jar
+          path: build/libs/diversitycore-*.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/26.3'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: core-release-26.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-jar
+          path: dist
+      - name: Publish the built version once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          jar="dist/diversitycore-$version.jar"
+          test -s "$jar"
+
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$releases"; then
+            echo "Release $tag already exists. Skipping."
+            exit 0
+          fi
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null &&
+             [[ "$(git rev-list -1 "refs/tags/$tag")" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $tag already points to a different commit."
+            exit 1
+          fi
+
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v version="$version" '/^## / { if (found) exit; sub(/（.*/, "", $2); found = ($2 == version); next } found' changelog.md |
+            sed "s|(docs/|(https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/|g" > "$notes"
+          grep -q '[^[:space:]]' "$notes" || echo "Diversity Core $version (Minecraft $minecraft)" > "$notes"
+          gh release create "$tag" "$jar" --target "$GITHUB_SHA" \
+            --title "Diversity Core $version (Minecraft $minecraft)" --notes-file "$notes"

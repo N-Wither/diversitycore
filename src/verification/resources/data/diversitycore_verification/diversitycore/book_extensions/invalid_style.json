@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "book": "diversitycore:manual",
+  "category": "diversitycore:basics",
+  "style": {"padding": -1},
+  "entries": [{"id": "test:invalid", "title": "Invalid", "pages": [{}]}]
+}

@@ -11,10 +11,12 @@ final class GuidebookFiles {
     private static final int MAX_ASSEMBLED_CHARACTERS = 1024 * 1024;
     private final ResourceManager resources;
     private final Identifier book;
+    private final GuidebookStyles styles;
     private int characters;
 
-    private GuidebookFiles(ResourceManager resources, Identifier book, JsonElement root) {
+    GuidebookFiles(ResourceManager resources, Identifier book, JsonElement root) {
         this.resources = resources;
+        this.styles = new GuidebookStyles(resources);
         this.book = book;
         characters = root.toString().length();
     }
@@ -22,11 +24,45 @@ final class GuidebookFiles {
     static JsonElement assemble(ResourceManager resources, Identifier id, JsonElement root) throws IOException {
         var files = new GuidebookFiles(resources, id, root);
         var data = root.getAsJsonObject();
-        var chapters = files.expand(data, "chapters", "category_files", "book_categories", 32);
-        for (var chapter : chapters) {
-            files.expand(chapter.getAsJsonObject(), "entries", "entry_files", "book_entries", 64);
-        }
+        var base = files.styles.cascade(new JsonObject(), data);
+        base.entrySet().forEach(field -> data.add(field.getKey(), field.getValue()));
+        data.remove("style");
+        files.chapters(data, base, base);
         return data;
+    }
+
+    JsonObject extensionStyle(JsonObject parent, JsonObject node) throws IOException {
+        return styles.cascade(parent, node);
+    }
+
+    JsonArray chapters(JsonObject node, JsonObject parent, JsonObject inherited) throws IOException {
+        var chapters = expand(node, "chapters", "category_files", "book_categories", 32);
+        for (var value : chapters) {
+            var chapter = value.getAsJsonObject();
+            var local = resolve(chapter, parent, inherited);
+            entries(chapter, local, local);
+        }
+        return chapters;
+    }
+
+    JsonArray entries(JsonObject node, JsonObject parent, JsonObject inherited) throws IOException {
+        var entries = expand(node, "entries", "entry_files", "book_entries", 64);
+        for (var entry : entries) resolve(entry.getAsJsonObject(), parent, inherited);
+        return entries;
+    }
+
+    // An extension is a virtual parent. Carry its declarations onto the children
+    // it contributes without modifying the target book or the other entries.
+    private JsonObject resolve(JsonObject node, JsonObject parent, JsonObject inherited) throws IOException {
+        var local = styles.cascade(inherited, node);
+        if (!local.equals(parent)) {
+            characters += local.toString().length();
+            if (characters > MAX_ASSEMBLED_CHARACTERS) throw new IOException("Guidebook styles exceed size limit: " + book);
+            node.add("style", local);
+        } else {
+            node.remove("style");
+        }
+        return local;
     }
 
     private JsonArray expand(JsonObject parent, String inline, String references, String directory, int limit) throws IOException {

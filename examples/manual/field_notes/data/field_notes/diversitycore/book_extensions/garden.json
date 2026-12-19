@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "book": "diversitycore:manual",
+  "priority": 100,
+  "stylesheet": "field_notes:leaf",
+  "category_files": ["garden"]
+}

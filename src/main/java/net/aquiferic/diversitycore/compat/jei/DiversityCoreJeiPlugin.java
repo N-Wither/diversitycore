@@ -22,6 +22,7 @@ import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeDisplay;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeViewerRegistry;
 import net.aquiferic.diversitycore.network.RecipeViewerSync;
+import net.aquiferic.diversitycore.client.screen.RecipeView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -74,11 +75,13 @@ public final class DiversityCoreJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         this.runtime = runtime;
+        RecipeView.register(getPluginUid(), new JeiRecipeView(runtime));
         categories.keySet().forEach(id -> publish(id, RecipeViewerSync.clientDisplays(id)));
     }
 
     @Override
     public void onRuntimeUnavailable() {
+        RecipeView.unregister(getPluginUid());
         runtime = null;
         published.clear();
     }

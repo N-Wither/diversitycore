@@ -1,0 +1,13 @@
+{
+  "id": "field_notes:garden",
+  "title": "菜园笔记",
+  "entries": [
+    {
+      "id": "field_notes:carrot",
+      "title": "胡萝卜",
+      "pages": [
+        {"type": "item", "reference": "minecraft:carrot", "text": "在耕地上种下胡萝卜。等橙色的根露出地面，就可以收获了。记得留几根，供下一轮播种。"}
+      ]
+    }
+  ]
+}

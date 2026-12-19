@@ -9,7 +9,8 @@ import net.minecraft.resources.Identifier;
 
 /** 已由服务端按当前玩家权限过滤的书本快照。 */
 public record GuidebookOpenPayload(Identifier id, String definition) implements CustomPacketPayload {
-    public static final int MAX_CHARACTERS = 32768;
+    // Bound even three-byte UTF-8 text below the clientbound custom payload limit.
+    public static final int MAX_CHARACTERS = 256 * 1024;
     public static final Type<GuidebookOpenPayload> TYPE =
         new Type<>(Identifier.fromNamespaceAndPath(DiversityCore.MODID, "guidebook_open"));
     public static final StreamCodec<RegistryFriendlyByteBuf, GuidebookOpenPayload> CODEC = StreamCodec.composite(

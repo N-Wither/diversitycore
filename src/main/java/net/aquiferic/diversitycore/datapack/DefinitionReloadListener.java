@@ -6,6 +6,7 @@ import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import net.aquiferic.diversitycore.DiversityCore;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
@@ -24,17 +25,20 @@ final class DefinitionReloadListener<T> extends SimplePreparableReloadListener<M
     private final Codec<T> codec;
     private final @Nullable Map<Identifier, T> previous;
     private final Assembler assembler;
+    private final BiConsumer<ResourceManager, Map<Identifier, T>> extend;
     private Map<Identifier, T> definitions = Map.of();
 
     DefinitionReloadListener(String directory, Codec<T> codec, @Nullable Map<Identifier, T> previous) {
-        this(directory, codec, previous, (manager, id, json) -> json);
+        this(directory, codec, previous, (manager, id, json) -> json, (manager, definitions) -> {});
     }
 
-    DefinitionReloadListener(String directory, Codec<T> codec, @Nullable Map<Identifier, T> previous, Assembler assembler) {
+    DefinitionReloadListener(String directory, Codec<T> codec, @Nullable Map<Identifier, T> previous, Assembler assembler,
+                             BiConsumer<ResourceManager, Map<Identifier, T>> extend) {
         this.files = FileToIdConverter.json(directory);
         this.codec = codec;
         this.previous = previous;
         this.assembler = assembler;
+        this.extend = extend;
     }
 
     @Override
@@ -60,7 +64,9 @@ final class DefinitionReloadListener<T> extends SimplePreparableReloadListener<M
                     source.sourcePackId(), error);
             }
         }
-        return invalid && previous != null ? previous : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(result));
+        if (invalid && previous != null) return previous;
+        extend.accept(manager, result);
+        return java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(result));
     }
 
     @Override

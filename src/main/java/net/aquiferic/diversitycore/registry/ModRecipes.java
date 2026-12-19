@@ -4,6 +4,10 @@ package net.aquiferic.diversitycore.registry;
 public final class ModRecipes {
     private ModRecipes() {}
     static void init() {
+        ModRegistries.RECIPES.shapeless("manual", ModItems.MANUAL)
+            .requires("#c:wrenches")
+            .requires("minecraft:book")
+            .register();
         ModRegistries.RECIPES.shaped("wrench", ModItems.WRENCH)
             .pattern("N N", " L ", " I ")
             .define('N', "#c:nuggets/iron")

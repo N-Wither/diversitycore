@@ -1,0 +1,8 @@
+{
+  "id": "pantry:soup",
+  "title": "兔肉煲",
+  "style": {"line-height": "16px"},
+  "pages": [
+    {"type": "recipe", "reference": "minecraft:rabbit_stew_from_red_mushroom", "text": "把收获的胡萝卜与熟兔肉、烤马铃薯和蘑菇一起放入碗里。", "link": "field_notes:carrot"}
+  ]
+}

@@ -11,6 +11,9 @@ import net.aquiferic.diversitycore.api.datapack.GuidebookChapter;
 import net.aquiferic.diversitycore.api.datapack.GuidebookDefinition;
 import net.aquiferic.diversitycore.api.datapack.GuidebookPageTypes;
 import net.aquiferic.diversitycore.network.GuidebookActionPayload;
+import net.aquiferic.diversitycore.network.GuidebookReadPayload;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -34,8 +37,36 @@ public final class GuidebookInteractions {
         return token;
     }
 
+    // Reading must not depend on the lifetime or cooldown of privileged page actions.
+    private record Reading(UUID token, Identifier book, GuidebookDefinition source, InteractionHand hand,
+                           ItemStack stack, Map<Identifier, GuidebookChapter.Entry> visible) {}
+    private static final Map<ServerPlayer, Reading> READERS = new WeakHashMap<>();
+
+    static UUID startReading(ServerPlayer player, Identifier book, GuidebookDefinition source,
+                             GuidebookDefinition snapshot, InteractionHand hand) {
+        var ids = snapshot.chapters().stream().flatMap(c -> c.entries().stream()).map(GuidebookChapter.Entry::id)
+            .collect(Collectors.toSet());
+        var entries = source.chapters().stream().flatMap(c -> c.entries().stream()).filter(e -> ids.contains(e.id()))
+            .collect(Collectors.toUnmodifiableMap(GuidebookChapter.Entry::id, e -> e));
+        var token = UUID.randomUUID();
+        READERS.put(player, new Reading(token, book, source, hand, player.getItemInHand(hand), entries));
+        return token;
+    }
+
+    static void remember(ServerPlayer player, GuidebookReadPayload request) {
+        var reading = READERS.get(player);
+        if (reading == null || !reading.token.equals(request.session()) || !player.isAlive() || player.isSpectator()) return;
+        var stack = player.getItemInHand(reading.hand);
+        var entry = reading.visible.get(request.entry());
+        if (entry == null || stack != reading.stack || Guidebooks.stackBookId(stack).filter(reading.book::equals).isEmpty()
+            || DatapackDefinitions.books(player.level().getServer()).get(reading.book) != reading.source
+            || request.entry().equals(stack.get(Guidebooks.LAST_READ_ENTRY.get()))) return;
+        if (Guidebooks.canRead(player, entry)) stack.set(Guidebooks.LAST_READ_ENTRY.get(), entry.id());
+    }
+
     static void close(ServerPlayer player) {
         SESSIONS.remove(player);
+        READERS.remove(player);
     }
 
     public static boolean handle(ServerPlayer player, GuidebookActionPayload request) {
@@ -44,7 +75,7 @@ public final class GuidebookInteractions {
         var server = player.level().getServer();
         int now = server.getTickCount();
         if (now - session.opened() >= LIFETIME || DatapackDefinitions.books(server).get(session.book()) != session.source()) {
-            close(player);
+            SESSIONS.remove(player);
             return false;
         }
         if (now - session.lastRequest() < MIN_INTERVAL) return false;

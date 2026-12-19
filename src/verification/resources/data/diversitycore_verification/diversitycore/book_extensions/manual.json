@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "book": "diversitycore:manual",
+  "category": "field_notes:garden",
+  "priority": 20,
+  "style": {"text-align": "right", "background-image": "test:base.png"},
+  "entries": [
+    {"id": "field_notes:carrot", "title": "Duplicate", "pages": [{}]},
+    {
+      "id": "diversitycore_verification:displays",
+      "title": "Displays",
+      "pages": [
+        {"type": "recipe_view", "reference": "minecraft:glass"},
+        {"type": "recipe_view", "reference": "minecraft:stone_slab_from_stone_stonecutting"},
+        {"type": "page_break"},
+        {"elements": [
+          {"type": "recipe_view", "reference": "minecraft:netherite_sword_smithing"},
+          {"type": "page_break"},
+          {"type": "recipe_view", "reference": "test:nonexistent"},
+          {"type": "page_break"},
+          {"type": "image", "reference": "diversitycore:textures/item/manual.png", "style": {"height": 32}},
+          {"type": "image", "reference": "test:missing.png"},
+          {"type": "image", "reference": "diversitycore_verification:textures/unsupported.txt"},
+          {"type": "image", "reference": "diversitycore_verification:textures/invalid.png"}
+        ]}
+      ]
+    },
+    {"id": "diversitycore_verification:secret", "title": "Secret", "required_item": "minecraft:iron_ingot",
+     "style": {"background-image": "none", "border-image": "test:secret.png", "regions": {"body": "auto"}}, "pages": [{"text": "Hidden"}]}
+  ]
+}

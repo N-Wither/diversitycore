@@ -8,7 +8,17 @@ import net.minecraft.resources.Identifier;
 /** 手册元数据和作者声明的分类顺序。 */
 public record GuidebookDefinition(String title, String subtitle, String author, Identifier icon,
                                   Identifier cover, List<Identifier> categories, List<GuidebookChapter> chapters, int accent,
-                                  GuidebookTheme theme, GuidebookLayout layout) {
+                                  GuidebookTheme theme, GuidebookLayout layout, GuidebookStyle.Typography typography) {
+    public GuidebookDefinition(String title, String subtitle, String author, Identifier icon, Identifier cover,
+                               List<Identifier> categories, List<GuidebookChapter> chapters, int accent,
+                               GuidebookTheme theme, GuidebookLayout layout) {
+        this(title, subtitle, author, icon, cover, categories, chapters, accent, theme, layout, GuidebookStyle.Typography.DEFAULT);
+    }
+
+    public GuidebookStyle style() {
+        return new GuidebookStyle(theme, layout, accent, typography);
+    }
+
     public GuidebookDefinition {
         categories = List.copyOf(categories);
         chapters = List.copyOf(chapters);
@@ -35,9 +45,10 @@ public record GuidebookDefinition(String title, String subtitle, String author, 
         GuidebookChapter.CODEC.listOf(0, 32).optionalFieldOf("chapters", List.of()).forGetter(GuidebookDefinition::chapters),
         Codec.intRange(0, 0xFFFFFF).optionalFieldOf("accent", 0x41664E).forGetter(GuidebookDefinition::accent),
         GuidebookTheme.CODEC.optionalFieldOf("theme", GuidebookTheme.DEFAULT).forGetter(GuidebookDefinition::theme),
-        GuidebookLayout.CODEC.optionalFieldOf("layout", GuidebookLayout.DEFAULT).forGetter(GuidebookDefinition::layout)
-    ).apply(builder, (schema, title, subtitle, author, icon, cover, categories, chapters, accent, theme, layout) ->
-        new GuidebookDefinition(title, subtitle, author, icon, cover, categories, chapters, accent, theme, layout)))
+        GuidebookLayout.CODEC.optionalFieldOf("layout", GuidebookLayout.DEFAULT).forGetter(GuidebookDefinition::layout),
+        GuidebookStyle.Typography.CODEC.optionalFieldOf("typography", GuidebookStyle.Typography.DEFAULT).forGetter(GuidebookDefinition::typography)
+    ).apply(builder, (schema, title, subtitle, author, icon, cover, categories, chapters, accent, theme, layout, typography) ->
+        new GuidebookDefinition(title, subtitle, author, icon, cover, categories, chapters, accent, theme, layout, typography)))
         .validate(GuidebookDefinition::rejectDuplicateIds);
 
     private static com.mojang.serialization.DataResult<GuidebookDefinition> rejectDuplicateIds(GuidebookDefinition book) {

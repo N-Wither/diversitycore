@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "book": "diversitycore:manual",
+  "category": "field_notes:garden",
+  "priority": 10,
+  "style": {
+    "background-color": "#fff0d7",
+    "border-color": "#965133",
+    "heading-color": "#78371d",
+    "color": "#522d1e",
+    "width": 340,
+    "text-align": "center",
+    "font-weight": "bold"
+  },
+  "entry_files": ["soup"]
+}

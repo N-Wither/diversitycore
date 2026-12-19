@@ -7,7 +7,12 @@ import java.util.Map;
 import java.util.Set;
 
 /** 手册面板尺寸与相对于面板内框的百分比区域。未声明的区域沿用默认布局。 */
-public record GuidebookLayout(int width, int height, int rowHeight, int rowGap, Map<String, Region> regions) {
+public record GuidebookLayout(int width, int height, int rowHeight, int rowGap, Map<String, Region> regions,
+                              boolean sidebar, Map<String, GuidebookElement.Style> rules) {
+    public GuidebookLayout(int width, int height, int rowHeight, int rowGap, Map<String, Region> regions) {
+        this(width, height, rowHeight, rowGap, regions, false, Map.of());
+    }
+
     private static final Set<String> REGION_NAMES = Set.of("heading", "subtitle", "icon", "cover",
         "search", "list", "body", "contents_link", "back", "forward", "home", "bookmark", "close",
         "previous_page", "next_page", "internal_link", "external_link");
@@ -20,11 +25,19 @@ public record GuidebookLayout(int width, int height, int rowHeight, int rowGap, 
         Codec.intRange(180, 480).optionalFieldOf("height", DEFAULT.height()).forGetter(GuidebookLayout::height),
         Codec.intRange(16, 40).optionalFieldOf("row_height", DEFAULT.rowHeight()).forGetter(GuidebookLayout::rowHeight),
         Codec.intRange(0, 16).optionalFieldOf("row_gap", DEFAULT.rowGap()).forGetter(GuidebookLayout::rowGap),
-        Codec.unboundedMap(REGION_NAME, Region.CODEC).optionalFieldOf("regions", Map.of()).forGetter(GuidebookLayout::regions)
+        Codec.unboundedMap(REGION_NAME, Region.CODEC).optionalFieldOf("regions", Map.of()).forGetter(GuidebookLayout::regions),
+        Codec.BOOL.optionalFieldOf("sidebar", false).forGetter(GuidebookLayout::sidebar),
+        GuidebookElement.RULES.optionalFieldOf("rules", Map.of()).forGetter(GuidebookLayout::rules)
     ).apply(builder, GuidebookLayout::new));
 
     public GuidebookLayout {
         regions = Map.copyOf(regions);
+        rules = Map.copyOf(rules);
+    }
+
+    public GuidebookElement.Style rule(String type, String id, String classes) {
+        return new GuidebookElement(type, id, classes, "", java.util.Optional.empty(), GuidebookElement.Style.EMPTY)
+            .resolve(rules);
     }
 
     public record Region(int x, int y, int width, int height) {

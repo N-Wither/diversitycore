@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "title": "@item.diversitycore.manual",
+  "icon": "diversitycore:manual",
+  "cover": "diversitycore:textures/item/manual.png",
+  "stylesheet": "diversitycore:manual",
+  "layout": {"sidebar": true, "width": 520, "height": 340, "row_height": 18, "row_gap": 2},
+  "chapters": [
+    {
+      "id": "diversitycore:basics",
+      "title": "Diversity Core",
+      "entries": [
+        {
+          "id": "diversitycore:home",
+          "title": "@manual.diversitycore.home",
+          "pages": [{
+            "elements": [
+              {"type": "image", "reference": "diversitycore:textures/guidebook/banner.png", "style": {"height": 100, "text-align": "center"}},
+              {"type": "text", "text": "@manual.diversitycore.intro"},
+              {"type": "link", "reference": "diversitycore:reading"},
+              {"type": "link", "reference": "diversitycore:wrench"},
+              {"type": "link", "url": "https://github.com/n-wither/diversitycore", "text": "@manual.diversitycore.github"}
+            ]
+          }]
+        },
+        {
+          "id": "diversitycore:reading",
+          "title": "@manual.diversitycore.reading",
+          "pages": [
+            {
+              "elements": [
+                {"type": "item", "class": "badge", "reference": "diversitycore:manual"},
+                {"type": "heading", "class": "section", "text": "@manual.diversitycore.browse"},
+                {"type": "text", "text": "@manual.diversitycore.help"},
+                {"type": "divider"},
+                {"type": "heading", "class": "section", "text": "@manual.diversitycore.navigation"},
+                {"type": "text", "text": "@manual.diversitycore.controls"},
+                {"type": "note", "class": "tip", "id": "bookmark-tip", "text": "@manual.diversitycore.bookmarks"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "diversitycore:wrench",
+          "title": "@item.diversitycore.wrench",
+          "pages": [
+            {
+              "elements": [
+                {"type": "item", "class": "badge", "reference": "diversitycore:wrench"},
+                {"type": "heading", "class": "section", "text": "@manual.diversitycore.rotate"},
+                {"type": "text", "text": "@manual.diversitycore.rotate_help"},
+                {"type": "divider", "style": {"margin-top": 4}},
+                {"type": "heading", "class": "section", "text": "@manual.diversitycore.dismantle"},
+                {"type": "text", "text": "@manual.diversitycore.dismantle_help"},
+                {"type": "note", "id": "craft-tip", "class": "tip compact", "text": "@manual.diversitycore.craft_hint"}
+              ]
+            },
+            {"type": "recipe_view", "reference": "diversitycore:wrench", "text": "@manual.diversitycore.materials"}
+          ]
+        }
+      ]
+    }
+  ]
+}

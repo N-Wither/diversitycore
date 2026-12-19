@@ -4,7 +4,7 @@
 
 - 在服务器线程调用 `DatapackCatalog.books(server)` 获取当前手册定义快照，或用 `book(server, id)` 查询单条。调用方需要新数据时重新查询。
 - `DatapackCatalog.openBook(player, id)` 根据该玩家当前状态发送手册。用 `registerBookCondition` 注册可被条目引用的服务端条件。
-- `DatapackCatalog.createBookStack(id)` 创建已绑定逻辑 ID 的通用手册，`bookId(stack)` 读取绑定。内嵌与分文件的 JSON 布局见[手册文档](guidebooks.md)。
+- `DatapackCatalog.createBookStack(id)` 创建绑定指定 ID 的手册。`diversitycore:manual` 返回 Core 的专用手册物品，其他 ID 使用通用物品。`bookId(stack)` 读取绑定。内嵌与分文件的 JSON 布局见[手册文档](guidebooks.md)。
 - 在 NeoForge 游戏事件总线上订阅 `DatapackCatalog.LifecycleEvent`。其阶段为 `STARTED`、`RELOADED` 和 `STOPPING`。重载事件表示 Neoforge 已完成服务端数据同步入口前的资源交换；若单个定义集合发生校验失败，该集合可能仍是上次有效版本。
 - 用 `GuidebookPageTypes.register` 在客户端和服务器的公共初始化中注册自定义页类型及校验函数，再仅在客户端用 `GuidebookScreen.registerPageRenderer` 注册同 ID 的渲染器。校验函数必须能在资源加载线程和客户端解码阶段工作，适合检查页内字段，无需访问在线玩家或渲染对象。
 

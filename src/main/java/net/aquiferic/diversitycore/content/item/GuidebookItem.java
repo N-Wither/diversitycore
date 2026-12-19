@@ -18,7 +18,7 @@ public final class GuidebookItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
         var id = Guidebooks.stackBookId(player.getItemInHand(hand));
-        if (id.isPresent() && Guidebooks.open(serverPlayer, id.orElseThrow())) {
+        if (id.isPresent() && Guidebooks.open(serverPlayer, id.orElseThrow(), hand)) {
             return InteractionResult.SUCCESS;
         }
         player.sendSystemMessage(Component.translatable("message.diversitycore.guidebook_unavailable"));

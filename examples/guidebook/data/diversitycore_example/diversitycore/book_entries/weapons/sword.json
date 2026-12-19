@@ -7,8 +7,9 @@
       "reference": "minecraft:diamond_sword",
       "text": "性能\n满蓄力伤害 7 点，攻击速度 1.6。\n\n用途\n适合连续近战。站稳并蓄满再挥剑，可横扫聚在一起的敌人。"
     },
+    {"type": "page_break"},
     {
-      "type": "recipe",
+      "type": "recipe_view",
       "reference": "minecraft:diamond_sword",
       "text": "钻石剑的工作台配方。"
     }

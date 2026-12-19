@@ -34,7 +34,7 @@ public final class DatapackDefinitions {
         var server = activeServer;
         event.addRetainedListener(BOOKS,
             new DefinitionReloadListener<>("diversitycore/books", GuidebookDefinition.CODEC,
-                server == null ? null : books(server), GuidebookFiles::assemble));
+                server == null ? null : books(server), GuidebookFiles::assemble, GuidebookExtensions::apply));
     }
 
     @SubscribeEvent

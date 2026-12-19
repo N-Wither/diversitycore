@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** 在公共初始化阶段注册手册页面的扩展类型及数据验证器。 */
 public final class GuidebookPageTypes {
     private static final Set<String> BUILT_INS =
-        Set.of("text", "image", "item", "block", "recipe", "cooking", "entity", "gallery", "contents");
+        Set.of("text", "image", "item", "block", "recipe", "cooking", "entity", "gallery", "contents", "page_break", "recipe_view");
     private static final Map<Identifier, Function<GuidebookChapter.Page, DataResult<GuidebookChapter.Page>>> VALIDATORS =
         new ConcurrentHashMap<>();
     private static final Map<Identifier, Type<?>> TYPES = new ConcurrentHashMap<>();
@@ -124,6 +124,9 @@ public final class GuidebookPageTypes {
     }
 
     static DataResult<GuidebookChapter.Page> validate(GuidebookChapter.Page page) {
+        if (page.type().equals("recipe_view") && page.reference().isEmpty()) {
+            return DataResult.error(() -> "recipe_view requires a recipe reference");
+        }
         if (BUILT_INS.contains(page.type())) return DataResult.success(page);
         var id = page.type().contains(":") ? Identifier.tryParse(page.type()) : null;
         var validator = id == null ? null : VALIDATORS.get(id);

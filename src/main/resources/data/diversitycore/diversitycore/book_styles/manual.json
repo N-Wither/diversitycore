@@ -1,0 +1,24 @@
+{
+  "background-color": "#effafa",
+  "color": "#203a3a",
+  "heading-color": "#156565",
+  "border-color": "#39acac",
+  "padding": 12,
+  "line-height": 13,
+  "rules": {
+    "#sidebar": {"width": "30%", "background-color": "#f1f7f7", "border-color": "#39acac"},
+    "#search": {"color": "#263831", "background-color": "#ffffff"},
+    "#title": {"height": 25, "text-align": "left", "font-weight": "bold"},
+    "#toolbar": {"height": 23},
+    ".category": {"background-color": "#daeeee"},
+    ".control": {"background-color": "#fafbf7", "border-color": "#a1aaa3"},
+    ".badge": {"font-weight": "bold", "margin-bottom": 8},
+    ".preview": {"font-weight": "bold", "margin-bottom": 8},
+    ".section": {"margin-bottom": 2},
+    "divider": {"background-color": "#93cece", "margin-top": 3, "margin-bottom": 6},
+    ".tip": {"background-color": "#d9f3f3", "border-color": "#39acac", "border-width": 1, "padding": 6, "margin-top": 5},
+    ".compact": {"padding": 4},
+    "#craft-tip": {"color": "#155959"},
+    "#bookmark-tip": {"font-weight": "normal"}
+  }
+}

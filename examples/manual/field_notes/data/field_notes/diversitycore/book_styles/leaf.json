@@ -1,0 +1,13 @@
+{
+  "background-color": "#eef1dc",
+  "heading-color": "#345842",
+  "border-color": "#567251",
+  "color": "#283e30",
+  "width": "410px",
+  "row-gap": 5,
+  "padding": "10px",
+  "line-height": 14,
+  "regions": {
+    "body": {"x": 6, "y": 17, "width": 88, "height": 66}
+  }
+}

@@ -7,10 +7,19 @@ import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.datapack.GuidebookChapter;
 import net.aquiferic.diversitycore.api.datapack.GuidebookDefinition;
 import net.aquiferic.diversitycore.api.datapack.GuidebookPageTypes;
+import net.aquiferic.diversitycore.api.datapack.GuidebookElement;
+import net.aquiferic.diversitycore.api.datapack.GuidebookRecipe;
+import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
 import net.aquiferic.diversitycore.content.item.GuidebookItem;
 import net.aquiferic.diversitycore.network.GuidebookOpenPayload;
 import net.aquiferic.diversitycore.network.GuidebookActionPayload;
+import net.aquiferic.diversitycore.registry.ModItems;
+import net.aquiferic.diversitycore.network.GuidebookReadPayload;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -30,6 +39,13 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class Guidebooks {
+    public static final Identifier MANUAL = Identifier.fromNamespaceAndPath(DiversityCore.MODID, "manual");
+    private static final DeferredRegister.DataComponents COMPONENTS =
+        DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DiversityCore.MODID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> LAST_READ_ENTRY =
+        COMPONENTS.registerComponentType("last_read_entry", b -> b.persistent(Identifier.CODEC)
+            .networkSynchronized(Identifier.STREAM_CODEC));
+
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DiversityCore.MODID);
     public static final DeferredItem<GuidebookItem> ITEM = ITEMS.registerItem("guidebook", GuidebookItem::new);
 
@@ -46,16 +62,21 @@ public final class Guidebooks {
     }
 
     public static void register(IEventBus modBus) {
+        COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) ->
             event.registrar("1").optional().executesOn(HandlerThread.MAIN)
                 .playToClient(GuidebookOpenPayload.TYPE, GuidebookOpenPayload.CODEC)
+                .playToServer(GuidebookReadPayload.TYPE, GuidebookReadPayload.CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) GuidebookInteractions.remember(player, payload);
+                })
                 .playToServer(GuidebookActionPayload.TYPE, GuidebookActionPayload.CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) GuidebookInteractions.handle(player, payload);
                 }));
     }
 
     public static ItemStack createStack(Identifier id) {
+        if (MANUAL.equals(id)) return new ItemStack(ModItems.MANUAL.get());
         var tag = new CompoundTag();
         tag.putString("book", id.toString());
         var stack = new ItemStack(ITEM.get());
@@ -64,6 +85,7 @@ public final class Guidebooks {
     }
 
     public static Optional<Identifier> stackBookId(ItemStack stack) {
+        if (stack.is(ModItems.MANUAL.get())) return Optional.of(MANUAL);
         if (!stack.is(ITEM.get())) return Optional.empty();
         var data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? Optional.empty() : data.copyTag().getString("book").filter(value -> !value.isBlank())
@@ -72,6 +94,10 @@ public final class Guidebooks {
 
     /** 打开该玩家有权看到的当前书本快照。服务端线程调用。 */
     public static boolean open(ServerPlayer player, Identifier id) {
+        return open(player, id, null);
+    }
+
+    public static boolean open(ServerPlayer player, Identifier id, @org.jetbrains.annotations.Nullable InteractionHand hand) {
         if (!player.connection.hasChannel(GuidebookOpenPayload.TYPE)) return false;
         var source = DatapackDefinitions.books(player.level().getServer()).get(id);
         if (source == null) return false;
@@ -85,9 +111,20 @@ public final class Guidebooks {
                 .flatMap(entry -> entry.pages().stream()).anyMatch(GuidebookPageTypes::hasActions)) {
             document.addProperty("action_session", GuidebookInteractions.open(player, id, source, snapshot).toString());
         }
+        if (hand != null && player.connection.hasChannel(GuidebookReadPayload.TYPE)) {
+            var stack = player.getItemInHand(hand);
+            var last = stack.get(LAST_READ_ENTRY.get());
+            if (last != null && snapshot.chapters().stream().flatMap(c -> c.entries().stream()).anyMatch(e -> e.id().equals(last))) {
+                document.addProperty("last_entry", last.toString());
+            }
+            document.addProperty("reading_session", GuidebookInteractions.startReading(player, id, source, snapshot, hand).toString());
+        }
         String json = document.toString();
-        if (json.length() > GuidebookOpenPayload.MAX_CHARACTERS && document.remove("action_session") != null) {
+        if (json.length() > GuidebookOpenPayload.MAX_CHARACTERS) {
             GuidebookInteractions.close(player);
+            document.remove("action_session");
+            document.remove("reading_session");
+            document.remove("last_entry");
             json = document.toString();
         }
         if (json.length() > GuidebookOpenPayload.MAX_CHARACTERS) {
@@ -109,9 +146,10 @@ public final class Guidebooks {
         var chapters = book.chapters().stream().map(chapter -> new GuidebookChapter(chapter.id(), chapter.title(),
             chapter.entries().stream().filter(entry -> canRead(player, entry))
                 .map(entry -> new GuidebookChapter.Entry(entry.id(), entry.title(), java.util.Optional.empty(), java.util.Optional.empty(),
-                    entry.pages().stream().map(page -> resolvePage(player, page)).toList())).toList())).toList();
+                    entry.pages().stream().map(page -> resolvePage(player, page)).toList(), Optional.empty(), entry.style())).toList(),
+            chapter.style(), chapter.sidebarTitle())).toList();
         return new GuidebookDefinition(book.title(), book.subtitle(), book.author(), book.icon(), book.cover(),
-            List.of(), chapters, book.accent(), book.theme(), book.layout());
+            List.of(), chapters, book.accent(), book.theme(), book.layout(), book.typography());
     }
 
     static boolean canRead(ServerPlayer player, GuidebookChapter.Entry entry) {
@@ -128,41 +166,62 @@ public final class Guidebooks {
     }
 
     private static GuidebookChapter.Page resolvePage(ServerPlayer player, GuidebookChapter.Page page) {
-        if (page.reference().isEmpty()) return page;
-        if (page.type().equals("recipe") || page.type().equals("cooking")) return recipePage(player, page);
-        return page;
-    }
-    private static GuidebookChapter.Page recipePage(ServerPlayer player, GuidebookChapter.Page page) {
-        var key = ResourceKey.create(Registries.RECIPE, page.reference().orElseThrow());
-        var level = player.level();
-        var recipe = level.recipeAccess().byKey(key);
-        if (recipe.isEmpty()) return page;
-        var context = SlotDisplayContext.fromLevel(level);
-        for (var display : recipe.orElseThrow().value().display()) {
-            if (!display.isEnabled(level.enabledFeatures())) continue;
-            var ingredients = new java.util.ArrayList<Identifier>();
-            if (display instanceof ShapedCraftingRecipeDisplay shaped && page.type().equals("recipe")) {
-                if (shaped.width() > 3 || shaped.height() > 3) continue;
-                for (int y = 0; y < shaped.height(); y++) {
-                    for (int x = 0; x < 3; x++) {
-                        ingredients.add(x < shaped.width() ? BuiltInRegistries.ITEM.getKey(
-                            shaped.ingredients().get(y * shaped.width() + x).resolveForFirstStack(context).getItem())
-                            : Identifier.withDefaultNamespace("air"));
-                    }
-                }
-            } else if (display instanceof ShapelessCraftingRecipeDisplay shapeless && page.type().equals("recipe")) {
-                shapeless.ingredients().stream().limit(9).map(slot -> BuiltInRegistries.ITEM.getKey(
-                    slot.resolveForFirstStack(context).getItem())).forEach(ingredients::add);
-            } else if (display instanceof FurnaceRecipeDisplay furnace && page.type().equals("cooking")) {
-                ingredients.add(BuiltInRegistries.ITEM.getKey(furnace.ingredient().resolveForFirstStack(context).getItem()));
-            } else continue;
-            var result = display.result().resolveForFirstStack(context);
-            if (result.isEmpty()) continue;
-            return new GuidebookChapter.Page(page.type(), page.text(), page.reference(), page.link(), page.url(),
-                ingredients, java.util.Optional.of(BuiltInRegistries.ITEM.getKey(result.getItem())), java.util.Optional.empty(),
-                page.images(), result.getCount());
+        boolean recipe = page.isRecipe();
+        if (!recipe && page.elements().stream().noneMatch(e -> e.type().equals("recipe_view"))) return page;
+        var elements = new java.util.ArrayList<GuidebookElement>();
+        var display = recipe ? page.reference().flatMap(id -> resolveRecipe(player, id)) : Optional.<GuidebookRecipe>empty();
+        for (var e : page.elements()) {
+            elements.add(e.type().equals("recipe_view") ? new GuidebookElement(e.type(), e.id(), e.classes(), e.text(),
+                e.reference(), e.style(), e.reference().flatMap(id -> resolveRecipe(player, id))) : e);
         }
-        return page;
+        return new GuidebookChapter.Page(page.type(), page.text(), page.reference(), page.link(), page.url(),
+            display.map(GuidebookRecipe::inputs).orElse(page.ingredients()), display.map(GuidebookRecipe::result).or(() -> page.result()),
+            page.preview(), page.images(), display.map(GuidebookRecipe::count).orElse(page.resultCount()), page.data(), elements,
+            display.flatMap(GuidebookRecipe::station), display.map(GuidebookRecipe::duration).orElse(0));
     }
 
+    private static Optional<GuidebookRecipe> resolveRecipe(ServerPlayer player, Identifier id) {
+        try {
+            var level = player.level();
+            var recipe = level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id));
+            if (recipe.isEmpty()) return Optional.empty();
+            var context = SlotDisplayContext.fromLevel(level);
+            for (var display : recipe.get().value().display()) {
+                if (!display.isEnabled(level.enabledFeatures())) continue;
+                var inputs = new java.util.ArrayList<Identifier>();
+                java.util.function.Consumer<net.minecraft.world.item.crafting.display.SlotDisplay> add =
+                    slot -> inputs.add(BuiltInRegistries.ITEM.getKey(slot.resolveForFirstStack(context).getItem()));
+                int duration = 0;
+                if (display instanceof ShapedCraftingRecipeDisplay shaped) {
+                    if (shaped.width() > 3 || shaped.height() > 3) continue;
+                    for (int y = 0; y < shaped.height(); y++) {
+                        for (int x = 0; x < 3; x++) {
+                            if (x < shaped.width()) add.accept(shaped.ingredients().get(y * shaped.width() + x));
+                            else inputs.add(Identifier.withDefaultNamespace("air"));
+                        }
+                    }
+                } else if (display instanceof ShapelessCraftingRecipeDisplay shapeless) {
+                    if (shapeless.ingredients().size() > 9) continue;
+                    shapeless.ingredients().forEach(add);
+                } else if (display instanceof FurnaceRecipeDisplay furnace) {
+                    add.accept(furnace.ingredient());
+                    duration = furnace.duration();
+                } else if (display instanceof StonecutterRecipeDisplay cutter) {
+                    add.accept(cutter.input());
+                } else if (display instanceof SmithingRecipeDisplay smithing) {
+                    add.accept(smithing.template());
+                    add.accept(smithing.base());
+                    add.accept(smithing.addition());
+                } else continue;
+                var output = display.result().resolveForFirstStack(context);
+                if (output.isEmpty()) continue;
+                var station = display.craftingStation().resolveForFirstStack(context);
+                return Optional.of(new GuidebookRecipe(inputs, BuiltInRegistries.ITEM.getKey(output.getItem()), output.getCount(),
+                    station.isEmpty() ? Optional.empty() : Optional.of(BuiltInRegistries.ITEM.getKey(station.getItem())), duration));
+            }
+        } catch (RuntimeException error) {
+            DiversityCore.LOGGER.debug("No vanilla recipe display for {}", id, error);
+        }
+        return Optional.empty();
+    }
 }

@@ -16,7 +16,6 @@ import net.aquiferic.diversitycore.content.block.MachineBlock;
 import net.aquiferic.diversitycore.content.blockentity.MachineBlockEntity;
 import net.aquiferic.diversitycore.content.machine.FuelGenerator;
 import net.aquiferic.diversitycore.registry.ModBlocks;
-import net.aquiferic.diversitycore.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;

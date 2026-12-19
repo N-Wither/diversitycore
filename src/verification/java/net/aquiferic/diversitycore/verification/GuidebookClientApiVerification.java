@@ -189,7 +189,7 @@ public final class GuidebookClientApiVerification {
                 phase = 15;
             }
             case 15 -> {
-                if (!(client.gui.screen() instanceof GuidebookScreen book) || ticks - screenshotTick < 8) return;
+                if (!(client.gui.screen() instanceof GuidebookScreen _) || ticks - screenshotTick < 8) return;
                 demoScreenshot(client, "03-sword-recipe");
                 screenshotTick = ticks;
                 phase = 16;

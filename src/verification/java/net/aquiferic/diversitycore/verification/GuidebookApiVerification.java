@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import net.aquiferic.diversitycore.api.datapack.DatapackCatalog;
 import net.aquiferic.diversitycore.api.datapack.GuidebookDefinition;
+import net.aquiferic.diversitycore.api.datapack.GuidebookFlow;
 import net.aquiferic.diversitycore.api.datapack.GuidebookPageTypes;
 import net.aquiferic.diversitycore.datapack.GuidebookInteractions;
 import net.aquiferic.diversitycore.datapack.Guidebooks;
@@ -76,8 +77,10 @@ final class GuidebookApiVerification {
              "pages":[{"type":"diversitycore_verification:machine_page","data":{"quota":99}}]}]}]}
             """)).error().isPresent(), "Invalid typed data rejects the definition");
 
+        @SuppressWarnings("removal")
         var player = helper.makeMockServerPlayerInLevel();
         try {
+            verifyManual(helper, player);
             var advancement = server.getAdvancements().get(ACCESS);
             var legacySnapshot = Guidebooks.snapshot(player, id("journal"));
             helper.assertValueEqual(legacySnapshot.chapters().getFirst().entries().size(), 1, "Legacy item gating still applies");
@@ -151,6 +154,77 @@ final class GuidebookApiVerification {
         } finally {
             server.getPlayerList().remove(player);
         }
+    }
+
+    private static void verifyManual(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player) {
+        var stack = DatapackCatalog.createBookStack(Guidebooks.MANUAL);
+        helper.assertTrue(stack.is(net.aquiferic.diversitycore.registry.ModItems.MANUAL.get()), "Manual has its own item");
+        helper.assertValueEqual(DatapackCatalog.bookId(stack).orElseThrow(), Guidebooks.MANUAL, "Manual needs no custom data");
+        var book = DatapackCatalog.book(helper.getLevel().getServer(), Guidebooks.MANUAL).orElseThrow();
+        helper.assertValueEqual(book.chapters().size(), 2, "Foreign namespace contributes a chapter");
+        helper.assertValueEqual(book.chapters().getFirst().entries().size(), 3, "Invalid extension is isolated");
+        helper.assertTrue(book.layout().sidebar(), "Manual uses a persistent sidebar");
+        var wrench = book.chapters().getFirst().entries().getLast();
+        helper.assertValueEqual(GuidebookFlow.paginate(wrench).getFirst().size(), 2, "Adjacent content flows together");
+        var broken = GuidebookDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+            {"schema":1,"title":"Flow","icon":"minecraft:book","cover":"test:cover",
+             "chapters":[{"id":"test:c","title":"C","entries":[{"id":"test:e","title":"E",
+             "pages":[{"text":"A"},{"type":"page_break"},{"text":"B","elements":[{"type":"page_break"},{"type":"text","text":"C"}]},
+             {"type":"diversitycore_verification:machine_page","data":{"quota":1}}]}]}]}
+            """)).getOrThrow();
+        var flow = GuidebookFlow.paginate(broken.chapters().getFirst().entries().getFirst());
+        helper.assertValueEqual(flow.size(), 3, "Both section and inline breaks split the flow");
+        helper.assertValueEqual(flow.getLast().getLast().sourceIndex(), 3, "Actions still use source indices");
+        var elements = wrench.pages().getFirst().elements();
+        var note = elements.getLast().resolve(book.layout().rules());
+        helper.assertValueEqual(note.number("padding", 0), 4, "Last class wins over earlier class");
+        helper.assertValueEqual(note.color("color", 0), 0xff155959, "ID selector resolves");
+        helper.assertValueEqual(elements.get(3).resolve(book.layout().rules()).number("margin-top", 0), 4,
+            "Inline property overrides type rule");
+        helper.assertTrue(GuidebookDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+            {"schema":1,"title":"Bad","icon":"minecraft:book","cover":"test:cover",
+             "chapters":[{"id":"test:c","title":"C","entries":[{"id":"test:e","title":"E",
+             "pages":[{"elements":[{"type":"text","id":"x"},{"type":"note","id":"x"}]}]}]}]}
+            """)).error().isPresent(), "Element IDs must be unique on the page");
+        var garden = book.chapters().getLast();
+        var leaf = garden.style().orElseThrow();
+        helper.assertValueEqual(leaf.layout().width(), 410, "Reusable sheet supplies dimensions");
+        helper.assertValueEqual(leaf.theme().paperColor().orElseThrow(), 0xeef1dc, "Category palette");
+        helper.assertValueEqual(garden.entries().stream().map(entry -> entry.id().toString()).toList(),
+            List.of("field_notes:carrot", "pantry:soup", "diversitycore_verification:displays", "diversitycore_verification:secret"),
+            "Resolve category first, append by priority, skip duplicate entry only");
+        helper.assertTrue(garden.entries().getFirst().style().isEmpty(), "Sibling inherits its category unchanged");
+        var soup = garden.entries().get(1).style().orElseThrow();
+        helper.assertValueEqual(soup.layout().width(), 340, "Extension changes width independently");
+        helper.assertValueEqual(soup.layout().regions(), leaf.layout().regions(), "Regions survive partial overrides");
+        helper.assertValueEqual(soup.typography().align(), "center", "Extension alignment");
+        helper.assertValueEqual(soup.typography().lineHeight(), 16, "Entry overrides line height");
+        helper.assertValueEqual(soup.typography().padding(), 10, "Entry inherits category padding");
+        helper.assertTrue(soup.typography().bold(), "Bold survives cascade");
+        var secret = garden.entries().getLast().style().orElseThrow();
+        helper.assertTrue(secret.layout().regions().isEmpty() && secret.theme().background().isEmpty(),
+            "Explicit auto and none reset inherited regions and textures");
+        var snapshot = Guidebooks.snapshot(player, Guidebooks.MANUAL);
+        var view = snapshot.chapters().getFirst().entries().getLast().pages().getLast();
+        helper.assertValueEqual(view.recipeDisplay().orElseThrow().result(), Identifier.parse("diversitycore:wrench"),
+            "Recipe view resolves an ordinary crafting display by ID");
+        var visible = snapshot.chapters().getLast().entries();
+        helper.assertValueEqual(visible.size(), 3, "Hidden extension entry removed");
+        helper.assertTrue(visible.get(1).pages().getFirst().result().isPresent(), "Extended recipe resolves");
+        var displays = GuidebookFlow.paginate(visible.getLast());
+        helper.assertValueEqual(displays.size(), 4, "Manual break markers survived recipe resolution");
+        helper.assertValueEqual(displays.getFirst().getFirst().page().recipeDisplay().orElseThrow().result(),
+            Identifier.withDefaultNamespace("glass"), "Furnace recipe inferred from ID");
+        helper.assertValueEqual(displays.getFirst().getLast().page().recipeDisplay().orElseThrow().count(), 2,
+            "Stonecutting quantity");
+        helper.assertValueEqual(displays.get(1).getFirst().page().elements().getFirst().display().orElseThrow().inputs().size(),
+            3, "Inline smithing view has template, base and addition");
+        helper.assertTrue(displays.get(2).getFirst().page().elements().getFirst().display().isEmpty(),
+            "Missing recipe remains available for viewer lookup or inline error");
+        var wire = GuidebookDefinition.CODEC.encodeStart(JsonOps.INSTANCE, snapshot).getOrThrow();
+        helper.assertFalse(wire.toString().contains("secret"), "Hidden styles are not disclosed");
+        helper.assertValueEqual(GuidebookDefinition.CODEC.parse(JsonOps.INSTANCE, wire).getOrThrow(), snapshot,
+            "Styles and book contents survive the snapshot codec");
     }
 
     private static GuidebookActionPayload request(UUID session, int page, String arguments) {
