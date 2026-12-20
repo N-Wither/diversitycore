@@ -54,6 +54,7 @@
   "recipe.diversitycore.fuel_generator.power": "基础发电功率：%s FE/t",
   "recipe.diversitycore.fuel_generator.reference": "实际燃料数值可能随环境变化",
   "recipe.diversitycore.fuel_generator.total": "总发电量：%s FE",
+  "recipe.diversitycore.immersion": "流体浸泡",
   "screen.diversitycore.guidebook.back": "后退",
   "screen.diversitycore.guidebook.bookmark": "收藏条目",
   "screen.diversitycore.guidebook.close": "关闭",

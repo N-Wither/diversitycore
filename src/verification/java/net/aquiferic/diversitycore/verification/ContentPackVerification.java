@@ -29,6 +29,7 @@ final class ContentPackVerification {
         helper.fail("Accepted invalid definition " + field);
     }
 
+    @SuppressWarnings("deprecation")
     static void verify(GameTestHelper helper) {
         reject(helper, "\"light\":16");
         reject(helper, "\"light\":1.2");

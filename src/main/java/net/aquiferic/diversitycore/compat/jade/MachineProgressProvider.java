@@ -29,7 +29,7 @@ final class MachineProgressProvider implements IServerExtensionProvider<Progress
         int progress = machine.progress();
         if (progress == 0) return null;
         var data = new ProgressView.Data(progress / 1000.0f);
-        var label = machine.remainingBurnTicks() >= 0 ? Optional.of(FUEL) : Optional.<String>empty();
+        var label = machine.progressShowsFuel() ? Optional.of(FUEL) : Optional.<String>empty();
         return List.of(new ViewGroup<>(List.of(data), label, Optional.empty()));
     }
 

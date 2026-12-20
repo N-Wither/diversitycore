@@ -95,6 +95,8 @@ public final class ContentPacks {
         });
         bus.addListener((AddPackFindersEvent event) -> {
             var type = event.getPackType();
+            // The pack retains this in-memory supplier, whose close() is a no-op.
+            @SuppressWarnings("resource")
             var defaults = new ContentDefaults(type, specs.values()).pack();
             event.addRepositorySource(consumer -> {
                 consumer.accept(defaults);
@@ -119,9 +121,7 @@ public final class ContentPacks {
         }
     }
 
-    private static void readDirectory(Source source, net.minecraft.server.packs.PackResources layer,
-                                      String namespace, String kind, Map<Identifier, ContentSpec> specs,
-                                      Map<Identifier, String> origins) {
+    private static void readDirectory(Source source, net.minecraft.server.packs.PackResources layer, String namespace, String kind, Map<Identifier, ContentSpec> specs, Map<Identifier, String> origins) {
         String prefix = "diversitycore/" + kind;
         layer.listResources(PackType.SERVER_DATA, namespace, prefix, (file, stream) -> {
             String path = file.getPath();

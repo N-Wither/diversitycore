@@ -3,6 +3,7 @@ package net.aquiferic.diversitycore.network;
 import java.util.List;
 import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeDisplay;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -25,6 +26,7 @@ record RecipeViewerPayload(Identifier category, boolean first, boolean last, Lis
         Identifier.STREAM_CODEC, RecipeDisplay::id,
         SLOT_CODEC.apply(ByteBufCodecs.list(RecipeDisplay.MAX_SLOTS)), RecipeDisplay::slots,
         ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(RecipeDisplay.MAX_LINES)), RecipeDisplay::lines,
+        ByteBufCodecs.optional(ByteBufCodecs.registry(Registries.FLUID)), RecipeDisplay::fluid,
         RecipeDisplay::new);
     static final StreamCodec<RegistryFriendlyByteBuf, RecipeViewerPayload> CODEC = StreamCodec.composite(
         Identifier.STREAM_CODEC, RecipeViewerPayload::category,

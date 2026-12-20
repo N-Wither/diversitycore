@@ -97,6 +97,7 @@ public final class FuelGenerator implements MachineLogic {
 
     @Override public MachineStatus status() { return status; }
     @Override public int progress() { return duration == 0 ? 0 : (int) Math.ceil(1000.0 * remaining / duration); }
+    @Override public boolean progressShowsFuel() { return true; }
     @Override public int remainingBurnTicks() { return remaining; }
 
     @Override

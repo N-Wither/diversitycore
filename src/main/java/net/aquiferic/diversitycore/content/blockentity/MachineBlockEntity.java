@@ -119,6 +119,7 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
             level instanceof ServerLevel server ? server.getBestNeighborSignal(worldPosition) : 0));
     }
     public int progress() { return Math.clamp(logic.progress(), 0, 1000); }
+    public boolean progressShowsFuel() { return logic.progressShowsFuel(); }
     public int remainingBurnTicks() { return logic.remainingBurnTicks(); }
     @Override public int getContainerSize() { return definition.slots().size(); }
     @Override protected NonNullList<ItemStack> getItems() { return items; }
@@ -141,10 +142,6 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        var savedSlots = input.read("machine_slots", SLOT_CODEC).orElseGet(java.util.Map::of);
-        for (int i = 0; i < items.size(); i++) {
-            items.set(i, savedSlots.getOrDefault(definition.slots().get(i).name(), ItemStack.EMPTY));
-        }
         if (!tanks.isEmpty()) {
             var savedTanks = input.read("machine_tanks", TANK_CODEC).orElseGet(Map::of);
             tanks.forEach((name, tank) -> {
@@ -156,6 +153,11 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
         manuallyEnabled = input.getBooleanOr("manually_enabled", true);
         redstoneMode = input.read("redstone_mode", RedstoneMode.CODEC).orElse(RedstoneMode.LOW_SIGNAL);
         input.child("machine_logic").ifPresent(logic::load);
+        var savedSlots = new LinkedHashMap<>(input.read("machine_slots", SLOT_CODEC).orElseGet(Map::of));
+        logic.migrateSlots(savedSlots);
+        for (int i = 0; i < items.size(); i++) {
+            items.set(i, savedSlots.getOrDefault(definition.slots().get(i).name(), ItemStack.EMPTY));
+        }
         statsTick = Long.MIN_VALUE;
     }
 
@@ -411,9 +413,11 @@ public final class MachineBlockEntity extends BaseContainerBlockEntity implement
         @Override
         public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
             TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-            if (!(level instanceof ServerLevel) || isRemoved() || !allows(index) || definition.slots().get(index).input()) return 0;
+            if (!(level instanceof ServerLevel) || isRemoved()) return 0;
             ItemStack stored = items.get(index);
             if (!resource.matches(stored)) return 0;
+            var slot = definition.slots().get(index);
+            if (slot.input() ? !logic.canExtractInput(slot.name(), stored, side) : !allows(index)) return 0;
             int transferred = Math.min(amount, stored.getCount());
             if (transferred > 0) replaceItem(index, stored.copyWithCount(stored.getCount() - transferred), transaction);
             return transferred;

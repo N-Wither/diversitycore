@@ -28,6 +28,7 @@
   "gui.diversitycore.remaining_burn_time": "Remaining burn time: %s ticks",
   "gui.diversitycore.fluid_tank.empty": "Empty",
   "gui.diversitycore.fluid_tank.amount": "%s mB",
+  "recipe.diversitycore.immersion": "Fluid Immersion",
   "recipe.diversitycore.fuel_generator": "Fuel Power Generation",
   "recipe.diversitycore.fuel_generator.duration": "Burn time: %s ticks",
   "recipe.diversitycore.fuel_generator.power": "Base generation: %s FE/t",

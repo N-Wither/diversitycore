@@ -1,0 +1,6 @@
+{
+  "type": "diversitycore:immersion",
+  "ingredient": "minecraft:wheat",
+  "fluid": "minecraft:water",
+  "result": "minecraft:bread"
+}

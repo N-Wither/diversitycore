@@ -22,6 +22,7 @@ import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeDisplay;
 import net.aquiferic.diversitycore.api.recipe.viewer.RecipeViewerRegistry;
 import net.aquiferic.diversitycore.network.RecipeViewerSync;
+import net.aquiferic.diversitycore.registry.ModRecipes;
 import net.aquiferic.diversitycore.client.screen.RecipeView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,7 +50,9 @@ public final class DiversityCoreJeiPlugin implements IModPlugin {
         categories.clear();
         published.clear();
         for (var definition : RecipeViewerRegistry.categories()) {
-            var category = new Category(definition, registration.getJeiHelpers().getGuiHelper());
+            var gui = registration.getJeiHelpers().getGuiHelper();
+            var category = definition.id().equals(ModRecipes.IMMERSION_ID)
+                ? new ImmersionCategory(definition, gui) : new Category(definition, gui);
             categories.put(definition.id(), category);
             registration.addRecipeCategories(category);
         }
@@ -103,7 +106,7 @@ public final class DiversityCoreJeiPlugin implements IModPlugin {
         published.put(id, displays);
     }
 
-    private static final class Category implements IRecipeCategory<RecipeDisplay> {
+    private static class Category implements IRecipeCategory<RecipeDisplay> {
         private static final int TEXT_Y = 23;
         private static final int LINE_HEIGHT = 10;
         private static final int BOTTOM_PADDING = 5;
@@ -146,6 +149,43 @@ public final class DiversityCoreJeiPlugin implements IModPlugin {
             for (var line : display.lines()) {
                 graphics.text(font, line, 3, y, 0xFF404040, false);
                 y += LINE_HEIGHT;
+            }
+        }
+    }
+
+    private static final class ImmersionCategory extends Category {
+        private final IDrawable slot;
+        private final IDrawable arrow;
+
+        ImmersionCategory(RecipeViewerRegistry.Category definition, IGuiHelper gui) {
+            super(definition, gui);
+            slot = gui.getSlotDrawable();
+            arrow = gui.getRecipeArrow();
+        }
+
+        @Override public int getWidth() { return 138; }
+        @Override public int getHeight() { return 60; }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, RecipeDisplay display, IFocusGroup focus) {
+            builder.addInputSlot(8, 5).setStandardSlotBackground().add(display.slots().getFirst().stack());
+            builder.addInputSlot(44, 39).setStandardSlotBackground()
+                .setFluidRenderer(1000, false, 16, 16).add(display.fluid().orElseThrow(), 1000);
+            builder.addOutputSlot(112, 22).setOutputSlotBackground().add(display.slots().getLast().stack());
+        }
+
+        @Override
+        public void draw(RecipeDisplay display, IRecipeSlotsView slots, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+            // Empty frames are decorative, not extra ingredients in JEI's search index.
+            slot.draw(graphics, 25, 4);
+            slot.draw(graphics, 43, 4);
+            arrow.draw(graphics, 78, 22);
+            int ink = 0xff777777;
+            graphics.fill(14, 26, 18, 49, ink);
+            graphics.fill(18, 45, 39, 49, ink);
+            for (int i = 0; i < 7; i++) {
+                graphics.fill(33 + i, 39 + i, 37 + i, 41 + i, ink);
+                graphics.fill(33 + i, 53 - i, 37 + i, 55 - i, ink);
             }
         }
     }

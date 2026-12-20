@@ -25,6 +25,7 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -82,6 +83,7 @@ final class MachineVerification {
                 List.of(new RecipeDisplay.Slot(RecipeDisplay.Role.INPUT, new ItemStack(Items.STONE)),
                     new RecipeDisplay.Slot(RecipeDisplay.Role.OUTPUT, recipe.value().assemble(new SingleRecipeInput(new ItemStack(Items.STONE))))),
                 List.of(Component.literal("Revision " + viewerRevision))));
+        var immersion = FUNCTIONS.register("immersion", () -> MachineVerification::immersion);
         var generation = FUNCTIONS.register("machine_fuel_generator", () -> MachineVerification::fuelGenerator);
         var automation = FUNCTIONS.register("machine_automation", () -> MachineVerification::automation);
         var redstone = FUNCTIONS.register("machine_redstone", () -> MachineVerification::redstone);
@@ -89,9 +91,29 @@ final class MachineVerification {
         bus.addListener((RegisterGameTestsEvent event) -> {
             var env = event.registerEnvironment(Identifier.fromNamespaceAndPath(NS, "machines"));
             var data = new TestData<>(env, Identifier.fromNamespaceAndPath(NS, "empty"), 100, 0, true);
+            event.registerTest(immersion.getId(), new FunctionGameTestInstance(immersion.key(), data));
             event.registerTest(generation.getId(), new FunctionGameTestInstance(generation.key(), data));
             event.registerTest(automation.getId(), new FunctionGameTestInstance(automation.key(), data));
             event.registerTest(redstone.getId(), new FunctionGameTestInstance(redstone.key(), data));
+        });
+    }
+
+    private static void immersion(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.setBlock(POS.below(), Blocks.STONE);
+        helper.setBlock(POS, Blocks.WATER);
+        var pos = helper.absolutePos(POS);
+        var item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, new ItemStack(Items.WHEAT, 7));
+        level.addFreshEntity(item);
+        var displays = RecipeViewerRegistry.snapshot(Identifier.parse("diversitycore:immersion"), level);
+        helper.assertTrue(displays.stream().anyMatch(display -> display.id().equals(Identifier.fromNamespaceAndPath(NS, "immersion_fixture"))
+            && display.slots().size() == 2 && display.lines().isEmpty()
+            && display.fluid().orElseThrow() == net.minecraft.world.level.material.Fluids.WATER
+            && display.slots().getLast().stack().is(Items.BREAD)), "Immersion shows item, fluid and output without text");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(item.getItem().is(Items.BREAD) && item.getItem().getCount() == 7, "Convert the whole stack");
+            helper.assertTrue(level.getFluidState(pos).isSource(), "Keep the water source");
+            helper.succeed();
         });
     }
 

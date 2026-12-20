@@ -28,7 +28,7 @@ public final class RecipeViewerSync {
     }
 
     private static void registerPayload(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(RecipeViewerPayload.TYPE, RecipeViewerPayload.CODEC,
+        event.registrar("2").optional().playToClient(RecipeViewerPayload.TYPE, RecipeViewerPayload.CODEC,
             (payload, context) -> accept(payload));
     }
 
