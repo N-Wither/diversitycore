@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "潮汐灯",
+  "texture": "minecraft:block/sea_lantern",
+  "light": 13,
+  "hardness": 0.8,
+  "sound": "glass"
+}

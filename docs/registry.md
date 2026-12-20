@@ -1,5 +1,7 @@
 # 物品、方块与流体注册 API
 
+只写 JSON 注册物品和方块，请看[启动内容包](content-packs.md)。下面保留 Java 注册接口。
+
 ## 在本项目中使用
 
 在 `ModItems` 或 `ModBlocks` 中使用现有的 `ModRegistries.CONTENT`。`ModRegistries.register(bus)` 已在绑定注册表之前显式初始化这两个声明类，并挂载创造模式物品栏；添加新的声明类时，也要在 `CONTENT.register(bus)` 之前加载。

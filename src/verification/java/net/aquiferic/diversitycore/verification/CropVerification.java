@@ -181,6 +181,7 @@ public final class CropVerification {
         TESTS.put("crop_creative_regenerate", h -> breakPlant(h, tall, true, GameType.CREATIVE));
         TESTS.put("crop_soil_removed", CropVerification::soilRemoved);
         TESTS.put("crop_explosion", CropVerification::explosion);
+        TESTS.put("content_pack", ContentPackVerification::verify);
         TESTS.forEach((name, test) -> FUNCTIONS.register(name, () -> test));
         FUNCTIONS.register(bus);
         bus.addListener(CropVerification::registerTests);

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "name": {
+    "text": "潮汐珍珠",
+    "color": "#67E8F9"
+  },
+  "lore": [
+    {
+      "text": "贝壳里藏着一小片海。",
+      "italic": false,
+      "color": "#FFD69B"
+    }
+  ],
+  "texture": "minecraft:item/ender_pearl",
+  "rarity": "rare",
+  "glint": true,
+  "fire_resistant": true,
+  "max_stack_size": 16,
+  "components": {
+    "minecraft:custom_data": {
+      "harbor": "tide"
+    }
+  }
+}
