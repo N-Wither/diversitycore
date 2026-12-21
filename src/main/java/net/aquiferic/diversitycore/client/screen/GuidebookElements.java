@@ -17,7 +17,8 @@ import net.minecraft.world.item.ItemStack;
 final class GuidebookElements {
     private record Block(int y, int width, int height, int inset, int border, int borderColor, int background,
                          int ink, String align, int lineHeight, List<FormattedCharSequence> lines,
-                         ItemStack item, GuidebookImage image, int size, RecipeView recipe, Button link) {}
+                         ItemStack item, GuidebookImage image, int size, RecipeView recipe, Button link,
+                         GuidebookStructureView structure) {}
 
     private final List<Block> blocks = new ArrayList<>();
     private int height;
@@ -51,11 +52,14 @@ final class GuidebookElements {
                 : font.split(content, inner - (item.isEmpty() ? 0 : 20));
             var recipe = element.type().equals("recipe_view") ? new RecipeView(element.reference().orElseThrow(), element.display(), inner) : null;
             var link = element.type().equals("link") ? screen.inlineLink(element, inner, style) : null;
+            var structure = element.structure().map(data -> new GuidebookStructureView(screen, data, inner,
+                Math.clamp(style.number("height", 138), 48, 320))).orElse(null);
+            if (structure != null) size = structure.height();
             if (link != null) lines = List.of();
             int natural = (link == null ? 0 : link.getHeight()) + (recipe == null ? 0 : recipe.height()) + Math.max(item.isEmpty() ? 0 : 16, lines.size() * lineHeight) + size + 2 * inset;
-            int h = image != null ? natural : Math.max(natural, style.number("height", divider ? 1 : element.type().equals("spacer") ? 8 : 0));
+            int h = image != null || structure != null ? natural : Math.max(natural, style.number("height", divider ? 1 : element.type().equals("spacer") ? 8 : 0));
             height += style.number("margin-top", 0);
-            blocks.add(new Block(height, width, h, inset, border, edge, fill, color, align, lineHeight, lines, item, image, size, recipe, link));
+            blocks.add(new Block(height, width, h, inset, border, edge, fill, color, align, lineHeight, lines, item, image, size, recipe, link, structure));
             height += h + style.number("margin-bottom", 4);
         }
     }
@@ -70,6 +74,7 @@ final class GuidebookElements {
         for (var b : blocks) {
             int top = y + b.y;
             int bottom = top + b.height;
+            if (b.structure != null) b.structure.position(x + b.inset, top + b.inset, clipTop, clipBottom);
             if (b.link != null) {
                 b.link.setX(x + b.inset);
                 b.link.setY(top + b.inset);
@@ -86,6 +91,10 @@ final class GuidebookElements {
             }
             int start = x + b.inset;
             int line = top + b.inset;
+            if (b.structure != null) {
+                b.structure.draw(g, start, line, mouseX, mouseY);
+                line += b.size;
+            }
             if (b.recipe != null) {
                 b.recipe.draw(g, start, line, mouseX, mouseY, b.align);
                 line += b.recipe.height();

@@ -10,6 +10,7 @@ import net.aquiferic.diversitycore.api.datapack.DatapackCatalog;
 import net.aquiferic.diversitycore.api.datapack.GuidebookDefinition;
 import net.aquiferic.diversitycore.api.datapack.GuidebookFlow;
 import net.aquiferic.diversitycore.api.datapack.GuidebookPageTypes;
+import net.aquiferic.diversitycore.api.datapack.GuidebookStructure;
 import net.aquiferic.diversitycore.datapack.GuidebookInteractions;
 import net.aquiferic.diversitycore.datapack.Guidebooks;
 import net.aquiferic.diversitycore.network.GuidebookActionPayload;
@@ -51,6 +52,7 @@ final class GuidebookApiVerification {
 
     static void verify(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
+        verifyStructures(helper);
         var book = DatapackCatalog.book(server, BOOK).orElseThrow();
         var legacy = DatapackCatalog.book(server, id("journal")).orElseThrow();
         helper.assertValueEqual(legacy.theme(), net.aquiferic.diversitycore.api.datapack.GuidebookTheme.DEFAULT,
@@ -153,6 +155,22 @@ final class GuidebookApiVerification {
             helper.succeed();
         } finally {
             server.getPlayerList().remove(player);
+        }
+    }
+
+    private static void verifyStructures(GameTestHelper helper) {
+        var book = DatapackCatalog.book(helper.getLevel().getServer(), id("structures")).orElseThrow();
+        var elements = book.chapters().getFirst().entries().getFirst().pages().getFirst().elements();
+        var inline = elements.getFirst().structure().orElseThrow();
+        helper.assertValueEqual(elements.getLast().structure().orElseThrow(), inline, "NBT preserves coordinates and facing");
+        var encoded = GuidebookDefinition.CODEC.encodeStart(JsonOps.INSTANCE, book).getOrThrow();
+        helper.assertValueEqual(GuidebookDefinition.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow(), book,
+                "Structure snapshot round trip");
+        for (var invalid : java.util.List.of("Z.", "B", "B..")) {
+            var bad = GuidebookStructure.CODEC.encodeStart(JsonOps.INSTANCE, inline).getOrThrow().getAsJsonObject();
+            bad.getAsJsonArray("layers").get(1).getAsJsonArray().set(0, new com.google.gson.JsonPrimitive(invalid));
+            helper.assertTrue(GuidebookStructure.CODEC.parse(JsonOps.INSTANCE, bad).isError(),
+                    "Reject invalid row " + invalid);
         }
     }
 

@@ -416,6 +416,13 @@ public final class GuidebookScreen extends Screen {
         section.elements = new GuidebookElements(flow, style, body.width() - 2 * padding, ink, headingColor, font, this::image, this);
     }
 
+    Button structureButton(String symbol, int width, String tooltip, Runnable action) {
+        var button = addRenderableWidget(new NavigationButton(0, 0, width, 18, Component.literal(symbol), action, "structure"));
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(tooltip)));
+        button.visible = false;
+        return button;
+    }
+
     Button inlineLink(GuidebookElement element, int width, GuidebookElement.Style style) {
         var target = element.reference().flatMap(id -> book.chapters().stream().flatMap(c -> c.entries().stream())
             .filter(e -> e.id().equals(id)).findFirst());

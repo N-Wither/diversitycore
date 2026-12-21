@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "cover": "minecraft:textures/item/book.png",
+  "title": "Structures",
+  "icon": "minecraft:book",
+  "chapters": [
+    {
+      "id": "diversitycore_verification:examples",
+      "title": "Examples",
+      "entries": [
+        {
+          "id": "diversitycore_verification:preview",
+          "title": "Preview",
+          "pages": [
+            {
+              "elements": [
+                {
+                  "type": "structure",
+                  "structure": {
+                    "layers": [
+                      [
+                        "AA"
+                      ],
+                      [
+                        "B."
+                      ]
+                    ],
+                    "palette": {
+                      "A": "minecraft:stone",
+                      "B": "minecraft:furnace[facing=east]"
+                    }
+                  }
+                },
+                {
+                  "type": "structure",
+                  "structure": {
+                    "nbt": "diversitycore_verification:guide_preview"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

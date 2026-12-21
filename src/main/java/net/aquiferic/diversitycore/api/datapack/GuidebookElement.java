@@ -13,7 +13,11 @@ import net.minecraft.resources.Identifier;
 /** A block in a page's vertical flow. IDs are local to a page, classes are space-separated. */
 public record GuidebookElement(String type, String id, String classes, String text,
                                Optional<Identifier> reference, Style style, Optional<GuidebookRecipe> display,
-                               Optional<String> url) {
+                               Optional<String> url, Optional<GuidebookStructure> structure) {
+    public GuidebookElement(String type, String id, String classes, String text, Optional<Identifier> reference,
+                            Style style, Optional<GuidebookRecipe> display, Optional<String> url) {
+        this(type, id, classes, text, reference, style, display, url, Optional.empty());
+    }
     public GuidebookElement(String type, String id, String classes, String text, Optional<Identifier> reference,
                             Style style, Optional<GuidebookRecipe> display) {
         this(type, id, classes, text, reference, style, display, Optional.empty());
@@ -23,7 +27,7 @@ public record GuidebookElement(String type, String id, String classes, String te
     }
 
     private static final String NAME = "[a-zA-Z_][a-zA-Z0-9_-]{0,63}";
-    private static final Set<String> TYPES = Set.of("heading", "text", "note", "divider", "spacer", "item", "image", "recipe_view", "page_break", "link");
+    private static final Set<String> TYPES = Set.of("heading", "text", "note", "divider", "spacer", "item", "image", "recipe_view", "page_break", "link", "structure");
     private static final Codec<String> SELECTOR = Codec.string(1, 65).validate(s -> s.equals("*") || s.matches("[.#]?" + NAME)
         ? DataResult.success(s) : DataResult.error(() -> "Invalid guidebook selector " + s));
     static final Codec<Map<String, Style>> RULES = Codec.unboundedMap(SELECTOR, Style.CODEC)
@@ -36,8 +40,12 @@ public record GuidebookElement(String type, String id, String classes, String te
         Identifier.CODEC.optionalFieldOf("reference").forGetter(GuidebookElement::reference),
         Style.CODEC.optionalFieldOf("style", Style.EMPTY).forGetter(GuidebookElement::style),
         GuidebookRecipe.CODEC.optionalFieldOf("display").forGetter(GuidebookElement::display),
-        Codec.string(1, 1024).optionalFieldOf("url").forGetter(GuidebookElement::url)
+        Codec.string(1, 1024).optionalFieldOf("url").forGetter(GuidebookElement::url),
+        GuidebookStructure.CODEC.optionalFieldOf("structure").forGetter(GuidebookElement::structure)
     ).apply(b, GuidebookElement::new)).validate(element -> {
+        if (element.type.equals("structure") != element.structure.isPresent()) {
+            return DataResult.error(() -> "Only structure elements must have a structure definition");
+        }
         if (element.type.equals("link") && element.reference.isPresent() == element.url.isPresent()) {
             return DataResult.error(() -> "Link requires exactly one entry reference or URL");
         }

@@ -14,7 +14,6 @@ import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
 import net.aquiferic.diversitycore.content.item.GuidebookItem;
 import net.aquiferic.diversitycore.network.GuidebookOpenPayload;
 import net.aquiferic.diversitycore.network.GuidebookActionPayload;
-import net.aquiferic.diversitycore.registry.ModItems;
 import net.aquiferic.diversitycore.network.GuidebookReadPayload;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -76,7 +75,8 @@ public final class Guidebooks {
     }
 
     public static ItemStack createStack(Identifier id) {
-        if (MANUAL.equals(id)) return new ItemStack(ModItems.MANUAL.get());
+        var item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        if (item instanceof GuidebookItem && item != ITEM.get()) return new ItemStack(item);
         var tag = new CompoundTag();
         tag.putString("book", id.toString());
         var stack = new ItemStack(ITEM.get());
@@ -85,8 +85,8 @@ public final class Guidebooks {
     }
 
     public static Optional<Identifier> stackBookId(ItemStack stack) {
-        if (stack.is(ModItems.MANUAL.get())) return Optional.of(MANUAL);
-        if (!stack.is(ITEM.get())) return Optional.empty();
+        if (!(stack.getItem() instanceof GuidebookItem item)) return Optional.empty();
+        if (item != ITEM.get()) return Optional.of(BuiltInRegistries.ITEM.getKey(item));
         var data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? Optional.empty() : data.copyTag().getString("book").filter(value -> !value.isBlank())
             .map(Identifier::tryParse);

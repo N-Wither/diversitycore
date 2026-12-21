@@ -76,6 +76,38 @@
 {"type":"image","reference":"diversitycore:textures/item/manual.png"}
 ```
 
+## GuidebookStructure 结构预览
+
+在页面的 `elements` 中加入以下元素。第一层为底座，第二层为朝北的熔炉。
+
+```json
+{
+  "type": "structure",
+  "structure": {
+    "layers": [
+      ["BBB", "BBB", "BBB"],
+      [".F.", "...", "..."]
+    ],
+    "palette": {
+      "B": "minecraft:bricks",
+      "F": "minecraft:furnace[facing=north]"
+    }
+  }
+}
+```
+
+`layers` 从下往上排列，每层从北向南逐行书写，每行从西向东。所有层的长宽必须一致。句点和空格表示留空，其余字符在 `palette` 中对应方块状态，未指定的属性使用默认值。
+
+也可以直接引用数据包中的 `data/example/structure/workshop/kiln.nbt`。
+
+```json
+{"type":"structure","structure":{"nbt":"example:workshop/kiln"}}
+```
+
+服务端重载手册时读取原版结构文件，支持 gzip 或未压缩 NBT，读取预算为 2 MiB。多套调色板只取第一套。客户端只接收解析后的方块布局，不渲染实体或方块实体数据。每轴最多 32 格，总体积最多 4096 格，调色板最多 128 项。
+
+左右箭头每次旋转 90°。用 − 和 + 循环查看各层，点击层号回到全貌。下方图标统计当前视图中有对应物品的方块。可用元素样式 `height` 调整预览高度，默认为 138，范围为 48 至 320。
+
 ## RecipeView 配方组件
 
 在 `pages` 或 `elements` 内写入 `recipe_view` 并指定配方的资源 ID。使用配方 ID，不要填写产物 ID。

@@ -25,12 +25,12 @@ public final class DatapackCatalog {
         return Guidebooks.open(player, id);
     }
 
-    /** 注册表就绪后可用。书 ID 可在后续数据包重载中提供。 */
+    /** 优先使用与书 ID 同名的 GuidebookItem，否则使用携带书 ID 的通用手册。注册表就绪后可用。 */
     public static net.minecraft.world.item.ItemStack createBookStack(Identifier id) {
         return Guidebooks.createStack(id);
     }
 
-    /** 返回通用手册物品绑定的逻辑 ID。 */
+    /** 返回专用或通用手册物品绑定的逻辑 ID。 */
     public static Optional<Identifier> bookId(net.minecraft.world.item.ItemStack stack) {
         return Guidebooks.stackBookId(stack);
     }

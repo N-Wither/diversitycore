@@ -1,6 +1,12 @@
 # Diversity Core 更新日志
 
-## 0.3.1（Minecraft 26.3）
+## 0.3.2（Minecraft 26.3）
+
+- 新增 `GuidebookStructure`，可用字符阵列和方块状态或结构 NBT 展示可旋转、可分层查看的方块模型与材料数量。
+- 支持其他模组注册与手册内容 ID 同名的 `GuidebookItem`，直接使用物品 ID 打开手册并记录阅读进度。
+- 增加了 `Chroma` 工具类，支持 RGB 混色、HSV 色相偏移和明度、饱和度调整，调整 HSV 时保留透明度。
+
+## 0.3.1
 
 - 增加物品投入流体的配方。
 

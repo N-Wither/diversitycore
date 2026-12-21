@@ -3,6 +3,7 @@ package net.aquiferic.diversitycore.client;
 import net.aquiferic.diversitycore.DiversityCore;
 import net.aquiferic.diversitycore.api.tooltip.TooltipEvents;
 import net.aquiferic.diversitycore.client.screen.CreativePowerBankScreen;
+import net.aquiferic.diversitycore.client.screen.GuidebookStructureRenderer;
 import net.aquiferic.diversitycore.client.screen.MachineScreen;
 import net.aquiferic.diversitycore.config.ClientConfig;
 import net.aquiferic.diversitycore.content.block.FruitLeavesBlock;
@@ -29,6 +30,7 @@ public final class DiversityCoreClient {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         bus.addListener(DiversityCoreClient::registerScreens);
+        bus.addListener(GuidebookStructureRenderer::register);
         bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) ->
             event.register(net.aquiferic.diversitycore.network.GuidebookOpenPayload.TYPE,
                 (payload, context) -> net.aquiferic.diversitycore.client.screen.GuidebookScreen.open(payload)));
