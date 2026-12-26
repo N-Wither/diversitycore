@@ -17,7 +17,7 @@ public final class CreativePowerBankScreen extends AbstractContainerScreen<Creat
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
-        GuiDrawing.drawNineSlice(graphics, GuiSprites.PANEL, x, y, imageWidth, imageHeight);
+        GuiDrawing.drawStretchedNineSlice(graphics, GuiSprites.PANEL, x, y, imageWidth, imageHeight);
         var chargingSlot = menu.getSlot(0);
         GuiDrawing.drawRegion(graphics, GuiSprites.SLOT, x + chargingSlot.x - 1, y + chargingSlot.y - 1);
 

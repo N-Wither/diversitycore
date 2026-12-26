@@ -1,5 +1,10 @@
 # Diversity Core 更新日志
 
+## 0.3.4（Minecraft 26.3）
+
+- `RecipeRegistry.register(bus)` 自动挂载低优先级虚拟数据包，支持类型化配方、原始 JSON、解锁进度和 NeoForge 加载条件。整合包可用同路径资源覆盖默认配方，重载后生效。保留原有 Recipe API 和 `ModRecipeProvider` 导出流程。
+- 增加 `drawStretchedNiceSlice()` 方法，比原有的 `drawNineSlice()` 性能更好，原方法已不再建议使用。
+
 ## 0.3.2（Minecraft 26.3）
 
 - 新增 `GuidebookStructure`，可用字符阵列和方块状态或结构 NBT 展示可旋转、可分层查看的方块模型与材料数量。

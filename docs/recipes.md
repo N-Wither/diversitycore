@@ -1,10 +1,12 @@
 # 物品配方 API
 
-在 Java 中使用链式 API 声明配方，再通过 datagen 生成 Minecraft 26.3 的配方和解锁进度 JSON。
+在 Java 中使用链式 API 声明配方。自 0.3.3 起，调用 `RECIPES.register(bus)` 会冻结声明，并为有配方的注册表挂载低优先级虚拟数据包 `diversitycore/recipes/<namespace>`。每个模组命名空间使用一个配方注册表。服务端按普通数据包加载配方和解锁进度，无需预先运行 Datagen。
+
+例如，要覆盖 `masterforge:smelting/cobalt_ingot_from_raw`，在更高优先级的数据包内放入 `data/masterforge/recipe/smelting/cobalt_ingot_from_raw.json` 并执行 `/reload`。移除覆盖后重载即可恢复默认配方。解锁进度是独立资源，需要时单独覆盖。修改 Java 声明后需要重新构建并重启游戏。
 
 ## 在本项目中声明配方
 
-在 `ModRecipes.init()` 中使用 `ModRegistries.RECIPES`。项目已经安排好初始化、冻结和 Provider 挂载；执行 `.\gradlew.bat runData` 生成正式资源。
+在 `ModRecipes.init()` 中使用 `ModRegistries.RECIPES`。项目已经安排好初始化、冻结和 Provider 挂载；如需导出静态资源，可执行 `.\gradlew.bat runData`。
 
 ```java
 import static net.aquiferic.diversitycore.registry.ModRegistries.RECIPES;
@@ -38,7 +40,7 @@ static void init() {
 
 固定产物支持 `ItemLike`（包括 `DeferredItem`）和完整物品 ID 字符串；省略 `.count(n)` 时产出一个。数量遵循 26.3 原生物品模板的 1–99 范围；应根据实际物品堆叠上限选择可用数量。
 
-声明时不会调用延迟引用的 `.get()`。字符串、标签和延迟引用在 datagen 阶段解析，缺失物品会产生包含配方 ID 的错误。标签保持标签引用，不会展开为固定物品列表；标签成员仍由数据包决定。
+声明时不会调用延迟引用的 `.get()`。字符串、标签和延迟引用在构建虚拟包或运行 Datagen 时解析，缺失物品会产生包含配方 ID 的错误。标签保持标签引用，不会展开为固定物品列表；标签成员仍由数据包决定。
 
 ## 有序与无序合成
 
@@ -120,7 +122,7 @@ RECIPES.smithingTrim("sentry_trim", TrimPatterns.SENTRY)
 
 在任意配方声明上调用 `.requiresMod("examplemod")`，可让 NeoForge 仅在指定模组已加载时读取生成的配方和解锁进度。也可以用 `.when(condition)` 添加其他 NeoForge 加载条件。多次添加的条件必须全部满足。
 
-条件在游戏加载数据包时检查。运行 datagen 时，配方仍需要能构造并编码所引用的物品和序列化器。仅从可选模组获得序列化器的配方可以直接写成带 `neoforge:conditions` 的资源 JSON。
+条件在游戏加载数据包时检查。构建虚拟包或运行 Datagen 时，配方仍需要能构造并编码所引用的物品和序列化器。仅从可选模组获得序列化器的配方可以直接写成带 `neoforge:conditions` 的资源 JSON。
 
 ## 配方书解锁
 
@@ -154,10 +156,10 @@ NeoForge 自定义 `Ingredient` 可能包含组件等复杂匹配规则，无法
 public static final RecipeRegistry RECIPES = new RecipeRegistry("your_mod");
 
 // 在模组构造期间，声明完所有配方后调用：
-RECIPES.freeze();
+RECIPES.register(bus);
 ```
 
-在你自己的 `GatherDataEvent.Server` 或 `GatherDataEvent.Client` 监听器中挂载一次 Provider：
+如果只需要导出 JSON，可以用 `RECIPES.freeze()` 代替 `RECIPES.register(bus)`，此时不会挂载虚拟包。两种方式都支持 Datagen。在你自己的 `GatherDataEvent.Server` 或 `GatherDataEvent.Client` 监听器中挂载一次 Provider：
 
 ```java
 event.addProvider(new ModRecipeProvider(

@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Declare recipes during mod construction, then freeze before running data generation. */
+/** Declare recipes during mod construction. Bind for runtime defaults or freeze for datagen only. */
 public final class RecipeRegistry {
     private final String namespace;
     private final Map<Identifier, RecipeDeclaration<?>> recipes = new LinkedHashMap<>();
@@ -77,6 +77,7 @@ public final class RecipeRegistry {
         if (bound) throw new IllegalStateException("Recipe registry is already bound for " + namespace);
         bound = true;
         freeze();
+        if (size() > 0) RuntimeRecipePack.bind(bus, this);
         if (!typeIds.isEmpty()) {
             types.register(bus);
             serializers.register(bus);

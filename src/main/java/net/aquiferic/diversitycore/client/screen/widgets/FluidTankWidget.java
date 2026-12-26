@@ -18,7 +18,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public record FluidTankWidget(int x, int y, int width, int height, int capacity, int fillButtonId, Frame frame) {
     public FluidTankWidget(int x, int y, int width, int height, int capacity, int fillButtonId) {
         this(x, y, width, height, capacity, fillButtonId, (graphics, left, top, w, h) ->
-            GuiDrawing.drawNineSlice(graphics, GuiSprites.FLUID_GAUGE, left, top, w, h));
+            GuiDrawing.drawStretchedNineSlice(graphics, GuiSprites.FLUID_GAUGE, left, top, w, h));
     }
 
     public FluidTankWidget {

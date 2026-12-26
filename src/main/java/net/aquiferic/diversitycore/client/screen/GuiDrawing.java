@@ -2,6 +2,7 @@ package net.aquiferic.diversitycore.client.screen;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /** Shared drawing helpers for the widgets texture atlas. */
 public final class GuiDrawing {
@@ -12,15 +13,36 @@ public final class GuiDrawing {
         blit(graphics, x, y, region.x(), region.y(), region.width(), region.height());
     }
 
-    /** Tiles the middle of a vertical bar while keeping both ends at their original size. */
+    /** Stretches the middle of a vertical bar while keeping both ends at their original size. */
     public static void drawVerticalBar(GuiGraphicsExtractor graphics, GuiSprites.VerticalBar bar, int x, int y, int height) {
         var slice = new GuiSprites.NineSlice(bar.region(), 0, bar.top(), 0, bar.bottom());
-        drawNineSlice(graphics, slice, x, y, bar.region().width(), height);
+        drawStretchedNineSlice(graphics, slice, x, y, bar.region().width(), height);
     }
 
-    /** Keeps corners at their original size and tiles the edges and center without stretching. */
-    public static void drawNineSlice(GuiGraphicsExtractor graphics, GuiSprites.NineSlice slice,
-            int x, int y, int width, int height) {
+    /**
+     * Keeps corners at their original size and tiles the edges and center.
+     *
+     * @deprecated Since 0.3.4, prefer {@link #drawStretchedNineSlice} for panels and controls.
+     * Tiling submits one blit per tile and can be expensive on large surfaces.
+     * Use this method only for artwork that requires a repeating pattern.
+     */
+    @Deprecated(since = "0.3.4", forRemoval = false)
+    public static void drawNineSlice(GuiGraphicsExtractor graphics, GuiSprites.NineSlice slice, int x, int y, int width, int height) {
+        renderNineSlice(graphics, GuiSprites.TEXTURE, slice, x, y, width, height, false);
+    }
+
+    /** Keeps the corners unscaled and stretches each edge and the center in one blit each. */
+    public static void drawStretchedNineSlice(GuiGraphicsExtractor graphics, GuiSprites.NineSlice slice, int x, int y, int width, int height) {
+        drawStretchedNineSlice(graphics, GuiSprites.TEXTURE, slice, x, y, width, height);
+    }
+
+    /** Uses a custom atlas with the same dimensions as the Core widgets atlas. */
+    public static void drawStretchedNineSlice(GuiGraphicsExtractor graphics, Identifier texture, GuiSprites.NineSlice slice, int x, int y, int width, int height) {
+        renderNineSlice(graphics, texture, slice, x, y, width, height, true);
+    }
+
+    private static void renderNineSlice(GuiGraphicsExtractor graphics, Identifier texture, GuiSprites.NineSlice slice,
+            int x, int y, int width, int height, boolean stretch) {
         var region = slice.region();
         int centerWidth = region.width() - slice.left() - slice.right();
         int centerHeight = region.height() - slice.top() - slice.bottom();
@@ -32,28 +54,33 @@ public final class GuiDrawing {
             throw new IllegalArgumentException("Panel size must fit its nine-slice borders");
         }
 
-        int[] sourceWidths = {slice.left(), centerWidth, slice.right()};
-        int[] sourceHeights = {slice.top(), centerHeight, slice.bottom()};
-        int[] targetWidths = {slice.left(), width - slice.left() - slice.right(), slice.right()};
-        int[] targetHeights = {slice.top(), height - slice.top() - slice.bottom(), slice.bottom()};
         int sourceY = region.y();
         int targetY = y;
         for (int row = 0; row < 3; row++) {
+            int sh = row == 0 ? slice.top() : row == 1 ? centerHeight : slice.bottom();
+            int h = row == 1 ? height - slice.top() - slice.bottom() : sh;
             int sourceX = region.x();
             int targetX = x;
             for (int column = 0; column < 3; column++) {
-                tile(graphics, targetX, targetY, targetWidths[column], targetHeights[row],
-                    sourceX, sourceY, sourceWidths[column], sourceHeights[row]);
-                sourceX += sourceWidths[column];
-                targetX += targetWidths[column];
+                int sw = column == 0 ? slice.left() : column == 1 ? centerWidth : slice.right();
+                int w = column == 1 ? width - slice.left() - slice.right() : sw;
+                if (w > 0 && h > 0) {
+                    if (stretch) {
+                        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, targetX, targetY,
+                            sourceX, sourceY, w, h, sw, sh, GuiSprites.TEXTURE_WIDTH, GuiSprites.TEXTURE_HEIGHT);
+                    } else {
+                        tile(graphics, targetX, targetY, w, h, sourceX, sourceY, sw, sh);
+                    }
+                }
+                sourceX += sw;
+                targetX += w;
             }
-            sourceY += sourceHeights[row];
-            targetY += targetHeights[row];
+            sourceY += sh;
+            targetY += h;
         }
     }
 
-    private static void tile(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
-            int sourceX, int sourceY, int tileWidth, int tileHeight) {
+    private static void tile(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int sourceX, int sourceY, int tileWidth, int tileHeight) {
         if (tileWidth <= 0 || tileHeight <= 0) {
             return;
         }

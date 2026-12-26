@@ -39,7 +39,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
-        GuiDrawing.drawNineSlice(graphics, GuiSprites.PANEL, x, y, imageWidth, imageHeight);
+        GuiDrawing.drawStretchedNineSlice(graphics, GuiSprites.PANEL, x, y, imageWidth, imageHeight);
         if (menu.redstoneControl()) {
             drawControl(graphics, menu.redstoneTab() ? GuiSprites.TAB_HORIZONTAL : GuiSprites.TAB_HORIZONTAL_ACTIVE,
                 mainTabIcon, -CONTROL_SIZE, MAIN_TAB_Y);
@@ -143,7 +143,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private void drawControl(GuiGraphicsExtractor graphics, GuiSprites.NineSlice sprite, ItemStack icon, int x, int y) {
         int left = leftPos + x;
         int top = topPos + y;
-        GuiDrawing.drawNineSlice(graphics, sprite, left, top, CONTROL_SIZE, CONTROL_SIZE);
+        GuiDrawing.drawStretchedNineSlice(graphics, sprite, left, top, CONTROL_SIZE, CONTROL_SIZE);
         graphics.item(icon, left + 4, top + 4);
     }
 
