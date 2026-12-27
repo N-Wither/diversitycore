@@ -7,7 +7,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
@@ -26,6 +29,8 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
     int levelDecreasePerBlock = 1;
     boolean hasBlock = true;
     boolean hasBucket = true;
+    Supplier<? extends LiquidBlock> existingBlock;
+    Supplier<? extends BucketItem> existingBucket;
     private final boolean thick;
     Consumer<FluidType.Properties> typeProperties = properties -> {};
     private Function<FluidType.Properties, FluidType> typeFactory = FluidType::new;
@@ -100,13 +105,29 @@ public final class FluidBuilder extends ContentBuilder<FluidBuilder> {
 
     public FluidBuilder noBlock() {
         ensureMutable();
+        existingBlock = null;
         hasBlock = false;
         return this;
     }
 
     public FluidBuilder noBucket() {
         ensureMutable();
+        existingBucket = null;
         hasBucket = false;
+        return this;
+    }
+
+    /** Link a separately registered block without generating a block entry. */
+    public FluidBuilder existingBlock(Supplier<? extends LiquidBlock> block) {
+        noBlock();
+        existingBlock = Objects.requireNonNull(block);
+        return this;
+    }
+
+    /** Link a separately registered bucket without generating an item entry. */
+    public FluidBuilder existingBucket(Supplier<? extends BucketItem> bucket) {
+        noBucket();
+        existingBucket = Objects.requireNonNull(bucket);
         return this;
     }
 

@@ -286,6 +286,9 @@ public final class ContentRegistry {
             itemNames.add(bucketPath);
         }
 
+        if (builder.existingBlock != null) properties.block(builder.existingBlock);
+        if (builder.existingBucket != null) properties.bucket(builder.existingBucket);
+
         var entry = new FluidEntry(type, source, flowing, block, bucket);
         fluidDefinitions.add(new FluidDefinition(entry, builder.texture, builder.flowingTexture,
                 builder.tint, Optional.ofNullable(builder.bucketTexture), Map.copyOf(builder.names),
