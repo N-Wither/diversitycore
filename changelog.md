@@ -1,5 +1,9 @@
 # Diversity Core 更新日志
 
+## 0.3.6（Minecraft 26.3）
+
+- 新增客户端控件 `ChoiceGrid<T>`，支持物品和自定义图标、方向键逐格移动、跨页导航、滚动条、动态筛选和确认回调。默认使用 Core 精灵图，模组可以通过 `ChoiceGrid.Skin` 自定义外观。详见[接入示例](docs/choice-grid.md)。
+
 ## 0.3.4（Minecraft 26.3）
 
 - `RecipeRegistry.register(bus)` 自动挂载低优先级虚拟数据包，支持类型化配方、原始 JSON、解锁进度和 NeoForge 加载条件。整合包可用同路径资源覆盖默认配方，重载后生效。保留原有 Recipe API 和 `ModRecipeProvider` 导出流程。

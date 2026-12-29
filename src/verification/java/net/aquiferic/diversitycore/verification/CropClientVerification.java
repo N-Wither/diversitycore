@@ -94,6 +94,7 @@ public final class CropClientVerification {
         if (!client.isGameLoadFinished()) return;
         renderChecked = true;
         ContentClientVerification.verify(client);
+        ChoiceGridVerification.verify();
         var modelSet = client.getModelManager().getBlockStateModelSet();
         int checked = 0;
         for (var definition : CropVerification.content.cropDefinitions()) {

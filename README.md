@@ -10,6 +10,7 @@ A mod to accelerate my mod developing.
 - [Item tooltip API](docs/tooltips.md) for adding text by item ID, with keyboard controls and item component values
 - [Recipe API](docs/recipes.md): fluent crafting, cooking, stonecutting and smithing declarations with generated unlock advancements
 - [Interactive guidebooks](docs/guidebooks.md) with a [shared manual and scoped styles](examples/manual), split data files, advancement locks, recipes, bookmarks, and [typed page extensions](docs/datapack-api.md)
+- [ChoiceGrid](docs/choice-grid.md) for paged icon selection with keyboard navigation, filtering and custom skins
 - [Machine and recipe viewer APIs](docs/machines.md) with a fuel generator and optional JEI integration
 - [Crop registration](docs/crops.md): staged growth, two-block crops, substrate tags, shallow-water planting, generated seeds and loot
 - A wrench: right-click to rotate blocks tagged `diversitycore:wrench_rotatable`; Shift + right-click to dismantle blocks tagged `diversitycore:wrench_breakable` (see [wrench usage](docs/wrench.md))
