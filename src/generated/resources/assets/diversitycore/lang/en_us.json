@@ -12,6 +12,7 @@
   "diversitycore.configuration.recipeOutputModPriority": "Mod Priority",
   "diversitycore.configuration.showFoodEffects": "Show Food and Drink Effects",
   "diversitycore.configuration.showFoodEffects.tooltip": "Show status effects and their durations in food and drink tooltips.",
+  "effect.diversitycore.hallucination": "Hallucination",
   "effect.diversitycore.warmed": "Warmed",
   "fluid.diversitycore.potion": "Potion",
   "gui.diversitycore.fluid_tank.amount": "%s mB",

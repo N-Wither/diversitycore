@@ -119,6 +119,17 @@ neoForge {
             disableIdeRun()
         }
 
+        hallucinationClientVerification {
+            client()
+            sourceSet = sourceSets.verification
+            loadedMods = [mods.diversitycore, mods.diversitycore_verification]
+            gameDirectory = layout.buildDirectory.dir('hallucination-client')
+            systemProperty 'diversitycore.verifyHallucination', 'true'
+            environment.put('ALSOFT_DRIVERS', 'null')
+            programArguments.addAll '--width', '640', '--height', '480'
+            disableIdeRun()
+        }
+
         manualClientVerification {
             client()
             sourceSet = sourceSets.verification
@@ -274,6 +285,15 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// Run the mixer in isolation, without touching the user's playback device.
+tasks.register('verifyHallucinationAudio', JavaExec) {
+    group = 'verification'
+    mainClass = 'net.aquiferic.diversitycore.verification.HallucinationAudioVerification'
+    classpath = files(sourceSets.main.output.classesDirs, sourceSets.verification.output.classesDirs,
+            sourceSets.main.runtimeClasspath.filter { it.name.startsWith('lwjgl-') })
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
 
 // Run contract checks inside the real dedicated-server loader; no window or EULA is needed.
@@ -457,6 +477,9 @@ tasks.named('runMachineClientVerification') {
 }
 tasks.named('runManualClientVerification') {
     dependsOn tasks.named('stageCropClientResources')
+}
+tasks.named('runHallucinationClientVerification') {
+    mustRunAfter tasks.named('stageCropVerificationData'), tasks.named('stageCropClientResources')
 }
 
 tasks.named('check') {

@@ -2,6 +2,7 @@
   "required": true,
   "package": "net.aquiferic.diversitycore.mixin",
   "mixins": ["LivingEntityMixin", "RecipeOutputTagMixin", "SweetBerryBushBlockMixin", "VineBlockMixin"],
+  "client": ["client.ChannelAccessMixin", "client.ChannelMixin", "client.HallucinationBlendMixin", "client.LocalPlayerMixin", "client.PostPassMixin"],
   "injectors": {
     "defaultRequire": 1
   }

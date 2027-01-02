@@ -12,6 +12,7 @@
   "diversitycore.configuration.recipeOutputModPriority": "模组优先级",
   "diversitycore.configuration.showFoodEffects": "显示食物和饮品效果",
   "diversitycore.configuration.showFoodEffects.tooltip": "在食物和饮品的物品提示中显示状态效果及其持续时间。",
+  "effect.diversitycore.hallucination": "致幻",
   "effect.diversitycore.warmed": "温暖",
   "fluid.diversitycore.potion": "药水",
   "gui.diversitycore.fluid_tank.amount": "%s mB",
